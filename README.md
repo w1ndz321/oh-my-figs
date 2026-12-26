@@ -1,4 +1,4 @@
-# Paper Figure Components · 论文插图部件库
+# oh-my-figs
 
 [![打开在线图库](assets/badges/gallery.svg)](https://w1ndz321.github.io/paper-figure-components/)
 
