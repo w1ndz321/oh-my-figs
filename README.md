@@ -10,7 +10,7 @@
 
 ## 素材总表
 
-点论文名看全图，点部件名看对应解读。点击裁片可在原图中定位。解读待人工复核。
+点论文名浏览分组，点部件看画法和作用，再选「在原图中定位」。解读待人工复核。
 
 [**DSGym 图 2**](https://w1ndz321.github.io/paper-figure-components/assets/DSGym/)　32 组解读 · 42 张局部图
 
@@ -70,12 +70,55 @@
 
 </details>
 
+[**DAComp 图 1**](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/)　16 组解读 · 16 张局部图
+
+<details>
+<summary>图 1　① 架构设计 · 4 组</summary>
+
 | 论文与图号 | 素材 | 表达含义 | 全图作用 |
 |---|---|---|---|
-| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/) | [并排的目录树](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#tree) | 既有仓库和更新结果 | 区分创建与修改已有代码 |
-| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/) | [行内数量](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#counts) | 修复或新增的数量 | 把每项改动对应到具体目录层级 |
-| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/) | [提问气泡](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#bubble) | 业务问题 | 提示仓库演化可能回应的需求 |
-| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/) | [手持扳手的机器人](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#robot) | 维护动作 | 用道具区分相邻的实现与维护任务 |
+| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#architecture) | [手持图纸的机器人](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#design) | 规划数据工程的结构 | 用图纸对应左下方待交付的设计规格 |
+| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#architecture) | [划线的业务需求](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#request) | 识别停滞的销售机会 | 从自然语言定位下方需要定义的业务对象 |
+| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#architecture) | [带来源的表规格](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#spec) | 目标表的名称、用途和上游表 | 连接业务要求与数据依赖 |
+| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#architecture) | [带优先级的评分规则](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#rules) | 把业务定义写成可执行的条件 | 让“停滞”对应到时间阈值和评分 |
+
+</details>
+
+<details>
+<summary>图 1　② 代码实现 · 4 组</summary>
+
+| 论文与图号 | 素材 | 表达含义 | 全图作用 |
+|---|---|---|---|
+| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#implementation) | [键盘前的机器人](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#implement) | 从设计转到编写代码 | 区分构建流水线和更新已有仓库 |
+| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#implementation) | [并列的数据来源](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#raw) | 多种原始数据来源 | 让读者辨认数据工程依赖图的输入端 |
+| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#implementation) | [有向依赖图](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#dag) | 数据处理中的依赖关系 | 连接原始来源与可供分析的语义层数据 |
+| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#implementation) | [语义层数据框](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#semantic) | 供分析使用的语义层数据 | 标出数据工程的产出与分析任务的输入 |
+
+</details>
+
+<details>
+<summary>图 1　③ 仓库演化 · 4 组</summary>
+
+| 论文与图号 | 素材 | 表达含义 | 全图作用 |
+|---|---|---|---|
+| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#evolution) | [手持扳手的机器人](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#robot) | 修改已有系统 | 用道具区分代码实现与维护 |
+| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#evolution) | [业务提问气泡](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#bubble) | 业务方提出新问题 | 提示仓库更新可能回应的需求 |
+| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#evolution) | [并排的目录树](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#tree) | 已有仓库和更新结果 | 区分创建新系统与修改已有代码 |
+| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#evolution) | [目录旁的改动数量](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#counts) | 修复或新增的数量 | 把每项改动对应到具体目录层级 |
+
+</details>
+
+<details>
+<summary>图 1　④ 开放式分析 · 4 组</summary>
+
+| 论文与图号 | 素材 | 表达含义 | 全图作用 |
+|---|---|---|---|
+| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#analysis) | [查看图表的机器人](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#analyse) | 分析数据并形成判断 | 把语义层数据与报告、洞察和图表联系起来 |
+| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#analysis) | [带数字的报告](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#report) | 用限定完整的数字描述现象 | 展示开放式分析报告应给出哪些依据 |
+| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#analysis) | [独立的洞察卡](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#insight) | 对业务现象的解释 | 分开呈现观察结果与业务判断 |
+| [DAComp 图 1](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#analysis) | [并排的图表缩略图](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/#visuals) | 多种可视化产物 | 把图形交付物和两类文字产物并列展示 |
+
+</details>
 
 论文全文　[DSGym · PDF 第 3 页](https://w1ndz321.github.io/paper-figure-components/assets/DSGym/DSGym-2601.16344v1.pdf#page=3)　[DAComp · PDF 第 2 页](https://w1ndz321.github.io/paper-figure-components/assets/DAComp/DAComp-ICLR-2026.pdf#page=2)
 

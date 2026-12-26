@@ -4,290 +4,248 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>DAComp · 图 1 · 数据工程与分析的四类评测任务</title>
-<style>
-:root{--ink:#1c1d20;--sub:#65676e;--rule:#dedfe2;--link:#0065b9;--base:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
-*{box-sizing:border-box}
-body{margin:0;color:var(--ink);background:#fff;font:16px/1.65 var(--base);-webkit-font-smoothing:antialiased}
-main{width:min(1000px,89%);margin:0 auto;padding:clamp(30px,4vw,58px) 0 30px}
-h1,h2,h3,p,figure,dl,dd{margin:0}
-a,button{color:var(--link);cursor:pointer;text-underline-offset:4px}
-a{text-decoration:none}
-button{background:none;border:0;font:inherit;padding:0}
-button:focus-visible,a:focus-visible{outline:3px solid var(--link);outline-offset:4px}
-.icon{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round;stroke-linecap:round;flex:none}
-a.paper,.locate,.enlarge{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;font-size:14px;white-space:nowrap;line-height:1.4}
-a:hover,.locate:hover,.enlarge:hover{text-decoration:underline;text-underline-offset:4px}
-header{display:grid;align-items:center;grid-template-columns:1fr auto;column-gap:22px;margin-bottom:clamp(27px,3.25vw,44px)}
-h1{font-size:clamp(37px,4.3vw,54px);font-weight:650;line-height:1.1;letter-spacing:-.052em}
-header p{grid-column:1/-1;margin-top:9px;font-size:clamp(15px,1.55vw,19px);font-weight:400;letter-spacing:-.012em;line-height:1.35;color:var(--sub);text-wrap:balance}
-.home{display:inline-block;color:var(--sub);font-size:14px;margin-bottom:21px}
-article{scroll-margin-top:18px}
-article:target h3{color:var(--link)}
-article:target h3::before{content:"";display:inline-block;background:currentColor;width:3px;height:1em;vertical-align:-.08em;margin-right:9px;border-radius:2px}
-a.paper{align-self:center;font-size:16px}
-.hero{display:block;cursor:zoom-in;width:100%;line-height:0}
-img{max-width:100%;display:block}
-.hero img{width:100%;height:auto}
-figcaption,.heading,dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-figcaption{margin-top:12px;font-size:15px;color:var(--sub)}
-figcaption b{color:var(--ink);font-weight:600;margin-right:13px;white-space:nowrap}
-.enlarge{color:var(--sub)}
-section{margin-top:clamp(42px,4.1vw,59px)}
-h2{font-size:clamp(23px,2.5vw,29px);letter-spacing:-.045em;line-height:1.3;font-weight:650;padding-bottom:21px}
-article{display:grid;grid-template-columns:33% 1fr;align-items:center;gap:5%;border-top:1px solid var(--rule);padding:35px 0 37px;break-inside:avoid}
-.piece{display:flex;width:100%;align-items:center;justify-content:center;cursor:zoom-in;line-height:0}
-.piece img{width:min(100%,var(--size));height:auto;max-height:182px;object-fit:contain}
-#bubble img{clip-path:polygon(0 0,100% 0,100% 57%,94% 70%,87% 82%,88% 100%,0 100%)}
-#lock img{border-radius:5px}
-.heading{margin-bottom:12px}
-h3{font-size:22px;font-weight:630;letter-spacing:-.032em;line-height:1.35}
-dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;line-height:1.65}
-dt{color:var(--sub);font-size:14px;line-height:1.89;white-space:nowrap}
-dd{color:#313237;letter-spacing:.005em;overflow-wrap:anywhere;text-wrap:pretty}
-footer{font-size:13px;color:var(--sub);margin-top:4px;border-top:1px solid var(--rule);padding-top:20px;text-wrap:pretty}
-footer a{color:inherit;text-decoration:underline;text-decoration-color:#bcc0c3}
-dialog{border:0;color:var(--ink);border-radius:17px;padding:0;background:white;overflow:hidden;width:min(96vw,1720px);max-width:none;max-height:96dvh}
-dialog::backdrop{background:rgba(15,20,28,.68)}
-dialog header{margin:0;padding:10px 15px 10px 24px;border-bottom:1px solid #e7e8eb}
-dialog header strong{font-size:17px;font-weight:600;line-height:1.3;margin-right:auto}
-dialog header button{min-height:40px;min-width:40px;line-height:1.4;font-size:14px}
-#close{font-size:28px;font-weight:300;color:var(--ink);border-radius:50%}
-#close:hover{background:#f5f5f7}
-#viewport{overflow:auto;overscroll-behavior:contain;max-height:calc(96dvh - 67px);min-height:0}
-#stage{position:relative;display:block;margin:auto;line-height:0;cursor:zoom-in}
-#stage.magnified{cursor:zoom-out}
-#stage img{width:100%;user-select:none}
-#stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-html:has(dialog[open]){overflow:hidden}
-@media(max-width:760px){
- main{width:90%}
- header{column-gap:8px}
- h3{font-size:20px}
- a.paper{font-size:15px}
- section{margin-top:34px}
- article{gap:4%;grid-template-columns:30% 1fr;padding:28px 0}
- dl{gap:8px 13px}
- dd{font-size:15.5px}
- figcaption{font-size:14px;align-items:baseline;margin-top:6px;gap:8px}
- figcaption b{margin-right:8px}
- .enlarge{font-size:13px}
-}
-@media(max-width:620px){
- header p{text-wrap:pretty;margin-top:6px}
- .hero{width:105%;margin-left:-2.5%}
- .enlarge span{display:none}
- .enlarge{min-width:36px;align-self:center;font-size:16px}
- h2{padding-bottom:16px}
- article{display:block;padding:28px 0}
- .piece{margin-bottom:21px}
- .piece img{width:min(88%,calc(var(--size) * .9));max-height:148px}
- .heading{margin-bottom:9px}
- .locate{font-size:13px}
- footer{font-size:12px}
- dialog{border-radius:10px;width:97vw}
- dialog header{padding:6px 5px 6px 14px;gap:8px}
- dialog header strong{font-size:15px}
-}
-@media print{
- main{width:100%;padding:0}
- .paper,.locate,.enlarge,dialog{display:none!important}
- h2{break-after:avoid}
-}
-[hidden]{display:none!important}
-article.text-only{grid-template-columns:1fr}
-.missing{font-size:15px;color:var(--sub);margin-top:10px}
-</style>
+<link rel="stylesheet" href="../gallery.css">
+<script src="../gallery.js" defer></script>
 <body>
 <main>
-  <a class="home" href="../../index.html">← 论文插图部件库</a>
+  <nav><a href="../../index.html">← oh-my-figs</a><a href="../DSGym/index.html">DSGym →</a></nav>
   <header>
-    <h1 lang="en">DAComp</h1>
-    <a href="DAComp-ICLR-2026.pdf#page=2" target="_blank" rel="noopener" class="paper" aria-label="打开论文第 2 页">论文 PDF<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+    <h1>DAComp <span>图 1</span></h1>
+    <div class="links">
+      <a id="original" href="figure1.png" aria-haspopup="dialog">查看原图</a>
+      <a class="paper" href="DAComp-ICLR-2026.pdf#page=2" target="_blank" rel="noopener">论文 PDF ↗</a>
+    </div>
     <p lang="en">Benchmarking Data Agents across the Full Data Intelligence Lifecycle</p>
   </header>
-  <figure>
-    <button type="button" class="hero" aria-label="放大图 1" aria-haspopup="dialog">
-      <img src="figure1.png" width="2808" height="1182" alt="左侧是设计规格，中间是代码实现和仓库演化，右侧是分析报告与图表。中栏展示了两套目录和变更示例。">
-    </button>
-    <figcaption>
-      <span><b>图 1</b>数据工程与分析的四类评测任务</span>
-      <button type="button" class="enlarge" aria-haspopup="dialog" aria-label="放大原图"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M15 8.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0M13 13l5 5M6 8.5h5m-2.5-2.5v5"/></svg><span>放大原图</span></button>
-    </figcaption>
-  </figure>
-  <section aria-labelledby="parts">
-    <h2 id="parts">部件解读</h2>
-    <article id="tree" data-areas="[[894,390,976,482]]">
-      <button class="piece" type="button" aria-label="在原图中查看并排的目录树" aria-haspopup="dialog">
-        <img src="figure1-tree.png" style="--size:310px" alt="两棵 SQL 目录树用向右的箭头连接，右边标明修复与新增的数量。">
-      </button>
-      <div class="text">
-        <div class="heading">
-          <h3>并排的目录树</h3>
-          <button class="locate" type="button" aria-label="定位并排的目录树" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
-        </div>
+  <section id="architecture" aria-labelledby="architecture-title">
+    <h2 id="architecture-title">① 架构设计<span>4 组</span></h2>
+    <div class="grid cols-4">
+      <article id="design" data-areas="[[646,250,178,208]]">
+        <a class="part" href="#design" aria-haspopup="dialog" aria-labelledby="design-name">
+          <span class="piece">
+            <img src="figure1-design.png" alt="机器人手持画有节点和连线的图纸。">
+          </span>
+          <h3 id="design-name">手持图纸的机器人</h3>
+        </a>
+        <dl>
+          <dt>画法</dt><dd>让机器人把图纸举到读者面前，占据双手的是设计稿，任务类型便有了具体线索。</dd>
+          <dt>作用</dt><dd>图纸压在规格框的上沿，指向这类任务要交付的设计文档。</dd>
+        </dl>
+      </article>
+      <article id="request" data-areas="[[8,20,868,226]]">
+        <a class="part" href="#request" aria-haspopup="dialog" aria-labelledby="request-name">
+          <span class="piece">
+            <img src="figure1-request.png" alt="提问中用下划线突出 Salesforce 里的停滞商机。">
+          </span>
+          <h3 id="request-name">划线的业务需求</h3>
+        </a>
+        <dl>
+          <dt>画法</dt><dd>只给问句中的“僵尸商机”和 Salesforce 加下划线，保留完整语境，又能迅速找到对象。</dd>
+          <dt>作用</dt><dd>下方规格再次使用 zombie 一词，把模糊的业务称呼接到可计算的商机健康分。</dd>
+        </dl>
+      </article>
+      <article id="spec" data-areas="[[37,470,816,225]]">
+        <a class="part" href="#spec" aria-haspopup="dialog" aria-labelledby="spec-name">
+          <span class="piece">
+            <img src="figure1-spec.png" alt="第 12 张表列出名称、说明和两张来源表。">
+          </span>
+          <h3 id="spec-name">带来源的表规格</h3>
+        </a>
+        <dl>
+          <dt>画法</dt><dd>用粗体标出字段名，来源表在下一行缩进，读者能分清目标表与它依赖的两张表。</dd>
+          <dt>作用</dt><dd>目标表要为销售机会评分，来源表交代了商机时长和活动信息从何而来。</dd>
+        </dl>
+      </article>
+      <article id="rules" data-areas="[[44,725,802,231]]">
+        <a class="part" href="#rules" aria-haspopup="dialog" aria-labelledby="rules-name">
+          <span class="piece">
+            <img src="figure1-rules.png" alt="健康分按四条有序规则给出条件和分值。">
+          </span>
+          <h3 id="rules-name">带优先级的评分规则</h3>
+        </a>
+        <dl>
+          <dt>画法</dt><dd>条件在左，分数在右，前面加序号，把规则的先后顺序和每条规则的结果一起保留下来。</dd>
+          <dt>作用</dt><dd>示例把超过 30 天没有活动列为一项条件，对应 10 分，让“停滞”有了可核对的定义。</dd>
+        </dl>
+      </article>
+    </div>
+  </section>
+  <section id="implementation" aria-labelledby="implementation-title">
+    <h2 id="implementation-title">② 代码实现<span>4 组</span></h2>
+    <div class="grid cols-4">
+      <article id="implement" data-areas="[[1500,10,234,174]]">
+        <a class="part" href="#implement" aria-haspopup="dialog" aria-labelledby="implement-name">
+          <span class="piece">
+            <img src="figure1-implement.png" alt="机器人在显示代码的电脑前敲键盘。">
+          </span>
+          <h3 id="implement-name">键盘前的机器人</h3>
+        </a>
+        <dl>
+          <dt>画法</dt><dd>沿用同一张机器人面孔，把手中的图纸换成键盘，屏幕上露出代码。</dd>
+          <dt>作用</dt><dd>它紧邻“编写 SQL”的指令，和下方拿扳手的机器人分别标出从头实现与后续修改。</dd>
+        </dl>
+      </article>
+      <article id="raw" data-areas="[[930,162,466,200]]">
+        <a class="part" href="#raw" aria-haspopup="dialog" aria-labelledby="raw-name">
+          <span class="piece">
+            <img src="figure1-raw.png" alt="Raw Data Sources 虚线框内并列三个来源标志。">
+          </span>
+          <h3 id="raw-name">并列的数据来源</h3>
+        </a>
+        <dl>
+          <dt>画法</dt><dd>三个标志放在同一虚线框内，共用一个标题，彼此间没有箭头，避免被读成处理顺序。</dd>
+          <dt>作用</dt><dd>一条箭头把这组来源接到数据工程依赖图，说明它们共同处于输入端。</dd>
+        </dl>
+      </article>
+      <article id="dag" data-areas="[[1398,182,504,204]]">
+        <a class="part" href="#dag" aria-haspopup="dialog" aria-labelledby="dag-name">
+          <span class="piece">
+            <img src="figure1-dag.png" alt="两侧空心箭头之间，节点分层汇合和分叉，下面标注 DE-DAG。">
+          </span>
+          <h3 id="dag-name">有向依赖图</h3>
+        </a>
+        <dl>
+          <dt>画法</dt><dd>外侧粗箭头指向下一阶段，内部细箭头展示具体依赖，读者能分开看整条流程和局部结构。</dd>
+          <dt>作用</dt><dd>DE-DAG 表示数据工程中的有向无环图，位于原始来源和语义层之间，节点数量只作示意。</dd>
+        </dl>
+      </article>
+      <article id="semantic" data-areas="[[1906,204,452,166],[2370,228,94,102]]">
+        <a class="part" href="#semantic" aria-haspopup="dialog" aria-labelledby="semantic-name">
+          <span class="piece">
+            <img src="figure1-semantic.png" alt="绿色点划边框内标注 Semantic-Layer Data。">
+          </span>
+          <h3 id="semantic-name">语义层数据框</h3>
+        </a>
+        <dl>
+          <dt>画法</dt><dd>沿用左侧数据源的虚线框，边线则换成分析区的绿色，提示这里衔接两类任务。</dd>
+          <dt>作用</dt><dd>依赖图输出语义层数据，右侧又用相向的箭头把它和分析机器人联系起来。</dd>
+        </dl>
+      </article>
+    </div>
+  </section>
+  <section id="evolution" aria-labelledby="evolution-title">
+    <h2 id="evolution-title">③ 仓库演化<span>4 组</span></h2>
+    <div class="grid cols-4">
+      <article id="robot" data-areas="[[1606,940,256,214]]">
+        <a class="part" href="#robot" aria-haspopup="dialog" aria-labelledby="robot-name">
+          <span class="piece">
+            <img src="figure1-robot.png" alt="机器人手持扳手，面前是摊开的零件和工具。">
+          </span>
+          <h3 id="robot-name">手持扳手的机器人</h3>
+        </a>
+        <dl>
+          <dt>画法</dt><dd>扳手和拆开的零件提示修复动作，旁边的文字补充要用 SQL 更新什么。</dd>
+          <dt>作用</dt><dd>四类任务里的机器人外形相近，电脑和扳手把相邻的代码实现与维护区分开。</dd>
+        </dl>
+      </article>
+      <article id="bubble" data-areas="[[965,874,802,146]]">
+        <a class="part" href="#bubble" aria-haspopup="dialog" aria-labelledby="bubble-name">
+          <span class="piece">
+            <img src="figure1-bubble.png" alt="气泡内写着 Sales Velocity &amp; Funnel Conversion，尾部朝向机器人。">
+          </span>
+          <h3 id="bubble-name">业务提问气泡</h3>
+        </a>
+        <dl>
+          <dt>画法</dt><dd>把问句放在目录框外，气泡尖尾朝向机器人，避免业务问题混进文件列表。</dd>
+          <dt>作用</dt><dd>问句提出销售速度和漏斗转化，更新后的目录里也出现了这两项对应的文件名。</dd>
+        </dl>
+      </article>
+      <article id="tree" data-areas="[[894,390,976,482]]">
+        <a class="part" href="#tree" aria-haspopup="dialog" aria-labelledby="tree-name">
+          <span class="piece">
+            <img src="figure1-tree.png" alt="两棵 SQL 目录树由向右的箭头连接，右边标明修复与新增的数量。">
+          </span>
+          <h3 id="tree-name">并排的目录树</h3>
+        </a>
         <dl>
           <dt>画法</dt><dd>两版目录沿用相同的层名和缩进，读者能顺着箭头逐层比对。</dd>
-          <dt>作用</dt><dd>上方的“实现”从空仓库开始。左侧已有的文件说明，下方的“演化”从现有代码开始。</dd>
+          <dt>作用</dt><dd>上方的实现任务从头构建，左侧已有的文件说明演化任务从现有代码开始。</dd>
         </dl>
-      </div>
-    </article>
-    <article id="counts" data-areas="[[1443,545,374,42],[1443,669,375,42]]">
-      <button class="piece" type="button" aria-label="在原图中查看目录旁的改动数量" aria-haspopup="dialog">
-        <img src="figure1-counts.png" style="--size:275px" alt="intermediate 行写有 Fix 3 SQLs，marts 行写有 Add 4 SQLs。">
-      </button>
-      <div class="text">
-        <div class="heading">
-          <h3>目录旁的改动数量</h3>
-          <button class="locate" type="button" aria-label="定位目录旁的改动数量" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
-        </div>
+      </article>
+      <article id="counts" data-areas="[[1443,545,374,42],[1443,669,375,42]]">
+        <a class="part" href="#counts" aria-haspopup="dialog" aria-labelledby="counts-name">
+          <span class="piece">
+            <img src="figure1-counts.png" alt="intermediate 行写有 Fix 3 SQLs，marts 行写有 Add 4 SQLs。">
+          </span>
+          <h3 id="counts-name">目录旁的改动数量</h3>
+        </a>
         <dl>
-          <dt>画法</dt><dd>动作和数量紧跟目录名。把两个数字移到标题旁，就看不出各自属于哪一层。</dd>
-          <dt>作用</dt><dd>两行字补全了箭头省略的细节。图中 intermediate 层修复 3 条 SQL，marts 层新增 4 条。</dd>
+          <dt>画法</dt><dd>动作和数量紧跟目录名，若把数字移到标题旁，就看不出各自属于哪一层。</dd>
+          <dt>作用</dt><dd>两行字补全了箭头省略的细节，图中 intermediate 层修复 3 条 SQL，marts 层新增 4 条。</dd>
         </dl>
-      </div>
-    </article>
-    <article id="bubble" data-areas="[[965,874,802,146]]">
-      <button class="piece" type="button" aria-label="在原图中查看业务提问气泡" aria-haspopup="dialog">
-        <img src="figure1-bubble.png" style="--size:312px" alt="气泡内写着 Sales Velocity & Funnel Conversion，尾部朝向手持扳手的机器人。">
-      </button>
-      <div class="text">
-        <div class="heading">
-          <h3>业务提问气泡</h3>
-          <button class="locate" type="button" aria-label="定位业务提问气泡" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
-        </div>
-        <dl>
-          <dt>画法</dt><dd>问句放在目录框外，气泡的尖尾指向机器人，避免问句混入文件列表。</dd>
-          <dt>作用</dt><dd>目录展示代码的改动，气泡点出可能的业务动因，即分析销售速度和漏斗转化。</dd>
-        </dl>
-      </div>
-    </article>
-    <article id="robot" data-areas="[[1606,940,256,214]]">
-      <button class="piece" type="button" aria-label="在原图中查看手持扳手的机器人" aria-haspopup="dialog">
-        <img src="figure1-robot.png" style="--size:157px" alt="机器人手持扳手，面前是摊开的零件和工具。">
-      </button>
-      <div class="text">
-        <div class="heading">
-          <h3>手持扳手的机器人</h3>
-          <button class="locate" type="button" aria-label="定位手持扳手的机器人" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
-        </div>
-        <dl>
-          <dt>画法</dt><dd>扳手提示“修复”这个动作。用 SQL 更新什么，留给旁边的短句说明。</dd>
-          <dt>作用</dt><dd>四类任务里的机器人外形相近。电脑和扳手把相邻的代码实现与维护区分开。</dd>
-        </dl>
-      </div>
-    </article>
+      </article>
+    </div>
   </section>
-  <footer>Fangyu Lei 等，<a href="https://proceedings.iclr.cc/paper_files/paper/2026/hash/aad9770292214981177c694368fae6e2-Abstract-Conference.html" target="_blank" rel="noopener">DAComp · ICLR 2026</a> 第 2 页图 1 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。图 1 与 <a href="https://arxiv.org/abs/2512.04324v1" target="_blank" rel="noopener">arXiv v1</a> 相同。局部摘自原图，画法为本页解读。</footer>
+  <section id="analysis" aria-labelledby="analysis-title">
+    <h2 id="analysis-title">④ 开放式分析<span>4 组</span></h2>
+    <div class="grid cols-4">
+      <article id="analyse" data-areas="[[2480,178,298,204]]">
+        <a class="part" href="#analyse" aria-haspopup="dialog" aria-labelledby="analyse-name">
+          <span class="piece">
+            <img src="figure1-analyse.png" alt="机器人对着有图表的屏幕思考。">
+          </span>
+          <h3 id="analyse-name">查看图表的机器人</h3>
+        </a>
+        <dl>
+          <dt>画法</dt><dd>保留屏幕和机器人，把屏幕内容从代码换成图表，再用托腮动作提示思考。</dd>
+          <dt>作用</dt><dd>它面向分析任务，左边是可查询的语义层数据，下方展示报告、洞察和可视化。</dd>
+        </dl>
+      </article>
+      <article id="report" data-areas="[[1922,492,846,258]]">
+        <a class="part" href="#report" aria-haspopup="dialog" aria-labelledby="report-name">
+          <span class="piece">
+            <img src="figure1-report.png" alt="报告示例给出第三季度、40% 和超过 30 天未活动等限定。">
+          </span>
+          <h3 id="report-name">带数字的报告</h3>
+        </a>
+        <dl>
+          <dt>画法</dt><dd>把时间、占比和判定条件写在同一段里，避免单独放大一个脱离语境的百分数。</dd>
+          <dt>作用</dt><dd>示例中 40% 指第三季度销售管道价值里不健康商机的占比，不能读作模型准确率。</dd>
+        </dl>
+      </article>
+      <article id="insight" data-areas="[[1924,748,848,190]]">
+        <a class="part" href="#insight" aria-haspopup="dialog" aria-labelledby="insight-name">
+          <span class="piece">
+            <img src="figure1-insight.png" alt="Key Insight 单独说明停滞商机如何影响预测。">
+          </span>
+          <h3 id="insight-name">独立的洞察卡</h3>
+        </a>
+        <dl>
+          <dt>画法</dt><dd>单列 Key Insight 并缩短文字，读者可以先读结论，再回到上方报告找依据。</dd>
+          <dt>作用</dt><dd>报告给出占比，洞察进一步提出停滞商机可能推高预测值并掩盖销售放缓。</dd>
+        </dl>
+      </article>
+      <article id="visuals" data-areas="[[1924,942,848,196]]">
+        <a class="part" href="#visuals" aria-haspopup="dialog" aria-labelledby="visuals-name">
+          <span class="piece">
+            <img src="figure1-visuals.png" alt="Visualization 下并列热图、柱图、气泡图和折线图。">
+          </span>
+          <h3 id="visuals-name">并排的图表缩略图</h3>
+        </a>
+        <dl>
+          <dt>画法</dt><dd>统一四张图的高度，保留色块、柱形、圆点和折线的差异，缩小时仍能辨认图表类型。</dd>
+          <dt>作用</dt><dd>这一排展示可视化成果的形式，具体数值和趋势需要回到可读尺寸的图表核对。</dd>
+        </dl>
+      </article>
+    </div>
+  </section>
+  <footer>Fangyu Lei 等，<a href="https://proceedings.iclr.cc/paper_files/paper/2026/hash/aad9770292214981177c694368fae6e2-Abstract-Conference.html" target="_blank" rel="noopener">DAComp · ICLR 2026</a> 第 2 页图 1 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。图 1 与 <a href="https://arxiv.org/abs/2512.04324v1" target="_blank" rel="noopener">arXiv v1</a> 相同。局部从会议版原图或 PDF 图层提取。画法为本站解读，待人工复核。<br>任务标题使用 Impact，行内数量使用 Gill Sans。图标原始来源及 AI 参与情况未知。</footer>
 </main>
-<dialog aria-labelledby="detail">
+<dialog id="intro" aria-labelledby="part-title">
+  <header>
+    <strong id="part-title"></strong>
+    <button class="close" type="button" aria-label="关闭介绍">×</button>
+  </header>
+  <div id="content"></div>
+  <button type="button" id="locate" aria-haspopup="dialog">在原图中定位</button>
+</dialog>
+<dialog id="viewer" aria-labelledby="detail">
   <header>
     <strong id="detail"></strong>
     <button id="scale" type="button">放大</button>
-    <button id="close" type="button" aria-label="关闭">×</button>
+    <button class="close" type="button" aria-label="关闭原图">×</button>
   </header>
-  <div id="viewport"><div id="stage"><img draggable="false" alt=""><svg aria-hidden="true"></svg></div></div>
+  <div id="viewport"><div id="stage"><img src="figure1.png" draggable="false" alt="左侧是设计规格，中间是代码实现和仓库演化，右侧是分析报告与图表。中栏展示了两套目录和变更示例。"><svg aria-hidden="true"></svg></div></div>
 </dialog>
-<script>
-const $=s=>document.querySelector(s);
-const full=$('.hero img'), viewer=$('dialog'), viewport=$('#viewport'), stage=$('#stage');
-const svg=$('#stage svg'), detail=$('#detail'), scale=$('#scale');
-let regions=[], large=false;
-
-// 原图与部件可以只保存在本地。没有图像时仍可阅读解读、查阅论文。
-function unavailable(img){
-  if(img===full){
-    document.querySelectorAll('main button').forEach(b=>b.hidden=true);
-    document.querySelectorAll('article').forEach(row=>row.classList.add('text-only'));
-    const link=$('a.paper').cloneNode(false);
-    link.textContent='查看论文中的原图 ↗';
-    const note=document.createElement('p');
-    note.className='missing';
-    note.append('图片未加载。',link);
-    $('figure').append(note);
-  }else{
-    img.closest('.piece').hidden=true;
-    img.closest('article').classList.add('text-only');
-  }
-}
-document.querySelectorAll('main img').forEach(img=>{
-  if(img.complete){if(!img.naturalWidth)unavailable(img);}
-  else img.addEventListener('error',()=>unavailable(img),{once:true});
-});
-
-function layOut(focus) {
-  const W=full.naturalWidth, H=full.naturalHeight;
-  const available=(window.visualViewport?.height||innerHeight)*.96-70;
-  const fit=Math.min(viewport.clientWidth, available*W/H);
-  let width=fit;
-  if(large) width=Math.max(fit*1.65,Math.min(W,Math.max(1240,fit*2.4)));
-  if(regions.length && !focus){
-    const x0=Math.min(...regions.map(b=>b[0])), x1=Math.max(...regions.map(b=>b[0]+b[2]));
-    const y0=Math.min(...regions.map(b=>b[1])), y1=Math.max(...regions.map(b=>b[1]+b[3]));
-    focus=[(x0+x1)/2,(y0+y1)/2];
-    if(large) width=Math.max(fit,Math.min(width,viewport.clientWidth*W/(x1-x0+88),available*W/(y1-y0+88)));
-  }
-  if(!focus)focus=[W/2,H/2];
-  stage.style.width=width+'px';
-  stage.classList.toggle('magnified',large);
-  scale.textContent=large?'查看全图':'放大';
-  viewport.scrollTo(focus[0]*width/W-viewport.clientWidth/2,focus[1]*width/W-viewport.clientHeight/2);
-}
-
-function highlight(){
-  const W=full.naturalWidth, H=full.naturalHeight, ns=svg.namespaceURI;
-  svg.setAttribute('viewBox','0 0 '+W+' '+H);
-  svg.replaceChildren();
-  if(!regions.length)return;
-  const cutouts=regions.map(([x,y,w,h])=>[x-7,y-2,w+14,h+7]);
-  const shade=document.createElementNS(ns,'path');
-  shade.setAttribute('d','M0 0H'+W+'V'+H+'H0Z '+cutouts.map(([x,y,w,h])=>'M'+x+' '+y+'h'+w+'v'+h+'h-'+w+'Z').join(' '));
-  shade.setAttribute('fill-rule','evenodd');
-  shade.setAttribute('fill','rgba(17,24,39,.24)');
-  svg.append(shade);
-  for(const [x,y,w,h] of cutouts){
-    for(const [stroke,weight] of [['#fff',4.5],['#0064db',2.3]]){
-      const rect=document.createElementNS(ns,'rect');
-      const attrs={x,y,width:w,height:h,stroke,fill:'none','stroke-width':weight,'vector-effect':'non-scaling-stroke'};
-      for(const [key,value] of Object.entries(attrs)) rect.setAttribute(key,value);
-      svg.append(rect);
-    }
-  }
-}
-
-async function inspect(part,event){
-  if(!full.complete)await full.decode();
-  if(!full.naturalWidth||!viewer.showModal){window.open(full.src,'_blank');return;}
-  regions=part?JSON.parse(part.dataset.areas):[];
-  detail.textContent=part?part.querySelector('h3').textContent:'DAComp · 图 1';
-  const pic=$('#stage img');
-  pic.src=full.src;
-  pic.width=full.naturalWidth;
-  pic.style.aspectRatio=full.naturalWidth+'/'+full.naturalHeight;
-  pic.alt=full.alt;
-  large=innerWidth<=620;
-  let focus=null;
-  if(large && !part && event.detail && event.target.closest("button").classList.contains('hero')){
-    const box=full.getBoundingClientRect();
-    focus=[(event.clientX-box.left)*full.naturalWidth/box.width,(event.clientY-box.top)*full.naturalHeight/box.height];
-  }
-  highlight();
-  viewer.showModal();
-  layOut(focus);
-}
-
-document.querySelectorAll('main button').forEach(button=>{
-  button.addEventListener('click',e=>inspect(button.closest('article'),e));
-});
-scale.onclick=()=>{large=!large;layOut()};
-stage.onclick=e=>{
-  const b=stage.getBoundingClientRect();
-  const p=[(e.clientX-b.left)*full.naturalWidth/b.width,(e.clientY-b.top)*full.naturalHeight/b.height];
-  large=!large;
-  layOut(p);
-};
-$('#close').onclick=()=>viewer.close();
-viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close()});
-window.addEventListener('resize',()=>{if(viewer.open)layOut()});
-</script>
 </body>
 </html>
