@@ -21,7 +21,28 @@ header{display:grid;align-items:center;grid-template-columns:1fr auto;column-gap
 h1{font-size:clamp(37px,4.3vw,54px);font-weight:650;line-height:1.1;letter-spacing:-.052em}
 header p{grid-column:1/-1;margin-top:9px;font-size:clamp(15px,1.55vw,19px);font-weight:400;letter-spacing:-.012em;line-height:1.35;color:var(--sub);text-wrap:balance}
 .home{display:inline-block;color:var(--sub);font-size:14px;margin-bottom:21px}
-article{scroll-margin-top:18px}
+article,section,#parts{scroll-margin-top:68px}
+nav{position:sticky;top:0;z-index:1;display:flex;gap:clamp(12px,3.8vw,38px);align-items:center;background:white;font-size:15px;min-height:52px;margin-top:20px;border-block:1px solid var(--rule)}
+nav a{display:flex;align-items:center;gap:6px;min-height:44px}
+nav span{color:var(--sub);font-size:13px}
+nav a:last-child{margin-left:auto;color:var(--sub)}
+h2 span{font-weight:450;letter-spacing:normal;font-size:15px;margin-left:12px;color:var(--sub)}
+#parts{margin-top:15px}
+summary{font-size:14px;color:var(--link);cursor:pointer}
+.contact{display:grid;gap:24px 12px;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));margin:24px 0}
+.contact a{text-align:center;font-size:14px;color:var(--ink);line-height:1.4;min-width:0}
+.contact a:hover{color:var(--link)}
+.contact .piece{height:90px;margin:0 0 10px;cursor:pointer;padding:4px}
+.contact .piece img{max-height:82px;min-width:0}
+.contact .worker-id img,.contact .restart img{max-height:36px}
+.contact .handoff img:nth-child(2){max-height:62px}
+.contact .dispatch img:nth-child(2){margin-top:8px}
+@media(max-width:560px){
+ nav{justify-content:space-between;gap:4px;font-size:clamp(12px,3.45vw,15px)}
+ nav span{display:none}
+ nav a:last-child{margin-left:0}
+ .contact{grid-template-columns:1fr 1fr}
+}
 article:target h3{color:var(--link)}
 article:target h3::before{content:"";display:inline-block;background:currentColor;width:3px;height:1em;vertical-align:-.08em;margin-right:9px;border-radius:2px}
 a.paper{align-self:center;font-size:16px}
@@ -34,10 +55,21 @@ figcaption b{color:var(--ink);font-weight:600;margin-right:13px;white-space:nowr
 .enlarge{color:var(--sub)}
 section{margin-top:clamp(42px,4.1vw,59px)}
 h2{font-size:clamp(23px,2.5vw,29px);letter-spacing:-.045em;line-height:1.3;font-weight:650;padding-bottom:21px}
-article{display:grid;grid-template-columns:33% 1fr;align-items:center;gap:5%;border-top:1px solid var(--rule);padding:35px 0 37px;break-inside:avoid}
+article{display:grid;grid-template-columns:33% 1fr;align-items:center;gap:5%;border-top:1px solid var(--rule);padding:24px 0 26px;break-inside:avoid}
 .piece{display:flex;width:100%;align-items:center;justify-content:center;cursor:zoom-in;line-height:0}
 .piece img{width:min(100%,var(--size));height:auto;max-height:182px;object-fit:contain}
-#bubble img{clip-path:polygon(0 0,100% 0,100% 57%,94% 70%,87% 82%,88% 100%,0 100%)}
+.piece{min-width:0;gap:3%}
+.formats img{max-width:21%}
+.handoff,.dispatch{display:grid;grid-template-columns:42% 12% 42%;gap:2%;height:115px}
+.handoff img,.dispatch img{margin-inline:auto;min-width:0;max-height:100px}
+.handoff img:first-child,.dispatch img:last-child{align-self:end;margin-bottom:10px}
+.handoff img:last-child,.dispatch img:first-child{align-self:start;margin-top:10px}
+.dispatch{grid-template-columns:24% 48% 24%}
+.dispatch img:nth-child(2){margin-top:24px}
+.worker-id,.restart{flex-direction:column;gap:10px}
+.worker-id img:last-child{max-width:78px}
+.workers{align-items:start}
+.workers img{max-width:48%}
 #lock img{border-radius:5px}
 .heading{margin-bottom:12px}
 h3{font-size:22px;font-weight:630;letter-spacing:-.032em;line-height:1.35}
@@ -90,7 +122,7 @@ html:has(dialog[open]){overflow:hidden}
 }
 @media print{
  main{width:100%;padding:0}
- .paper,.locate,.enlarge,dialog{display:none!important}
+ .paper,.locate,.enlarge,dialog,nav,#parts{display:none!important}
  h2{break-after:avoid}
 }
 [hidden]{display:none!important}
@@ -98,7 +130,7 @@ article.text-only{grid-template-columns:1fr}
 .missing{font-size:15px;color:var(--sub);margin-top:10px}
 </style>
 <body>
-<main>
+<main id="original">
   <a class="home" href="../../index.html">← 论文插图部件库</a>
   <header>
     <h1 lang="en">DSGym</h1>
@@ -114,8 +146,50 @@ article.text-only{grid-template-columns:1fr}
       <button type="button" class="enlarge" aria-haspopup="dialog" aria-label="放大原图"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M15 8.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0M13 13l5 5M6 8.5h5m-2.5-2.5v5"/></svg><span>放大原图</span></button>
     </figcaption>
   </figure>
-  <section aria-labelledby="parts">
-    <h2 id="parts">部件解读</h2>
+  <nav aria-label="按原图分区浏览">
+    <a href="#tasks">任务标准化<span>8</span></a>
+    <a href="#interaction">智能体交互<span>6</span></a>
+    <a href="#execution">分布式执行<span>18</span></a>
+    <a href="#original">↑ 原图</a>
+  </nav>
+  <details id="parts" hidden>
+    <summary>速览全部 32 组部件</summary>
+  </details>
+  <section id="tasks" aria-labelledby="tasks-title">
+    <h2 id="tasks-title">(a) 任务标准化<span>8 组</span></h2>
+    <article id="source" data-areas="[[124,72,208,115]]">
+      <button class="piece" type="button" aria-label="在原图中查看来源标记" aria-haspopup="dialog">
+        <img src="figure2-source.png" style="--size:180px" alt="叠放的文档旁写有 Kaggle。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>来源标记</h3>
+          <button class="locate" type="button" aria-label="定位来源标记" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>把 Kaggle 字标放在叠页旁，和下方的文件后缀分开，读者可以分辨来源与格式。</dd>
+          <dt>作用</dt><dd>Kaggle 是图中举出的一个来源，不同来源的输入随后都用同一套任务字段描述。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="formats" data-areas="[[132,195,82,107],[232,194,82,112],[131,315,82,113],[225,323,89,111]]">
+      <button class="piece formats" type="button" aria-label="在原图中查看文件格式角标" aria-haspopup="dialog">
+        <img src="figure2-md.png" style="--size:56px" alt="MD 文件">
+        <img src="figure2-csv.png" style="--size:56px" alt="CSV 文件">
+        <img src="figure2-json.png" style="--size:56px" alt="JSON 文件">
+        <img src="figure2-txt.png" style="--size:56px" alt="TXT 文件">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>文件格式角标</h3>
+          <button class="locate" type="button" aria-label="定位文件格式角标" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>保留相同的纸张轮廓，把后缀放在同一位置，去掉颜色也能分清四种格式。</dd>
+          <dt>作用</dt><dd>这四张纸共用一个通往漏斗的箭头，说明多种文件可进入同一套处理流程。</dd>
+        </dl>
+      </div>
+    </article>
     <article id="funnel" data-areas="[[370,70,354,278]]">
       <button class="piece" type="button" aria-label="在原图中查看标准化漏斗" aria-haspopup="dialog">
         <img src="figure2-funnel.png" style="--size:174px" alt="不同形状进入漏斗，出口是规整的方块，下面标有 Standardization。">
@@ -126,8 +200,426 @@ article.text-only{grid-template-columns:1fr}
           <button class="locate" type="button" aria-label="定位标准化漏斗" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
         </div>
         <dl>
-          <dt>画法</dt><dd>不同形状汇成规整的方块。下方写明“标准化”，避免把漏斗误读成筛选。</dd>
-          <dt>作用</dt><dd>左侧的文档和表格各不相同，右侧的任务对象却有统一结构，方便智能体读取。</dd>
+          <dt>画法</dt><dd>不同形状汇成规整的方块，下方写明“标准化”，避免把漏斗误读成筛选。</dd>
+          <dt>作用</dt><dd>漏斗左侧列文件格式，右侧列任务字段，两端的变化交代了标准化做了什么。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="task" data-areas="[[747,77,452,359]]">
+      <button class="piece" type="button" aria-label="在原图中查看任务对象四格" aria-haspopup="dialog">
+        <img src="figure2-task.png" style="--size:215px" alt="DSGym Task Object 下并列 Prompt、Files、Metric、Task Type。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>任务对象四格</h3>
+          <button class="locate" type="button" aria-label="定位任务对象四格" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>四个图标共用一个标题，格间没有箭头，避免把字段误读成操作步骤。</dd>
+          <dt>作用</dt><dd>漏斗输出一个任务对象，四格分别回答要做什么、用什么数据、如何评价、属于哪一类。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="prompt" data-areas="[[816,165,116,124]]">
+      <button class="piece" type="button" aria-label="在原图中查看问号气泡" aria-haspopup="dialog">
+        <img src="figure2-prompt.png" style="--size:113px" alt="带问号和指针的气泡，下标 Prompt。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>问号气泡</h3>
+          <button class="locate" type="button" aria-label="定位问号气泡" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>问号可以表示求助，也可以表示提问，紧贴的 Prompt 把含义限定为任务输入。</dd>
+          <dt>作用</dt><dd>任务在这里给出问题和背景，左下角的回答标签标出智能体最终提交的内容。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="files" data-areas="[[1016,166,108,119]]">
+      <button class="piece" type="button" aria-label="在原图中查看任务文件夹" aria-haspopup="dialog">
+        <img src="figure2-files.png" style="--size:106px" alt="文件夹下标有 Files。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>任务文件夹</h3>
+          <button class="locate" type="button" aria-label="定位任务文件夹" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>一个文件夹代替一排文件，强调任务需要哪些数据，避免再次列举格式。</dd>
+          <dt>作用</dt><dd>任务卡中的 Files 指向所需数据，右侧 Data 旁的锁补充了执行时的读取权限。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="metric" data-areas="[[814,297,108,119]]">
+      <button class="piece" type="button" aria-label="在原图中查看指标折线" aria-haspopup="dialog">
+        <img src="figure2-metric.png" style="--size:101px" alt="无数值刻度的折线图，下标 Metric。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>指标折线</h3>
+          <button class="locate" type="button" aria-label="定位指标折线" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>小折线下写着 Metric，坐标没有数值，不能据此读出性能趋势。</dd>
+          <dt>作用</dt><dd>指标随任务一起给定，提交的答案或文件随后在独立进程中按这一标准评估。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="task-type" data-areas="[[1026,289,96,126]]">
+      <button class="piece" type="button" aria-label="在原图中查看类型清单" aria-haspopup="dialog">
+        <img src="figure2-task-type.png" style="--size:99px" alt="带勾选框的清单，下标 Task Type。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>类型清单</h3>
+          <button class="locate" type="button" aria-label="定位类型清单" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>勾选清单容易让人想到完成进度，Task Type 把它限定为分类信息。</dd>
+          <dt>作用</dt><dd>不同任务可以共用这一结构，类别是元数据的一部分，正文还列出领域和关键词。</dd>
+        </dl>
+      </div>
+    </article>
+  </section>
+  <section id="interaction" aria-labelledby="interaction-title">
+    <h2 id="interaction-title">(b) 智能体交互<span>6 组</span></h2>
+    <article id="agent" data-areas="[[55,490,137,220]]">
+      <button class="piece" type="button" aria-label="在原图中查看边框上的机器人" aria-haspopup="dialog">
+        <img src="figure2-agent.png" style="--size:102px" alt="蓝色机器人位于交互面板入口。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>边框上的机器人</h3>
+          <button class="locate" type="button" aria-label="定位边框上的机器人" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>机器人跨在对话区左上边缘，只出现一次，给整段交互标出主角。</dd>
+          <dt>作用</dt><dd>顺着它往下读，可以看到智能体给出的计划、代码和答案，夹在中间的回显来自环境。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="reasoning" data-areas="[[152,642,988,102],[153,1232,1004,101]]">
+      <button class="piece" type="button" aria-label="在原图中查看成对的推理标签" aria-haspopup="dialog">
+        <img src="figure2-reasoning.png" style="--size:360px" alt="蓝色 reasoning 起止标签包住一段说明。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>成对的推理标签</h3>
+          <button class="locate" type="button" aria-label="定位成对的推理标签" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>蓝色标签一前一后包住文字，即使解释跨行，也能看出这一段在哪里结束。</dd>
+          <dt>作用</dt><dd>同一标签在代码之前和提交之前再现，分别引出分析计划和对结果的回顾。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="code" data-areas="[[150,749,463,242]]">
+      <button class="piece" type="button" aria-label="在原图中查看可执行代码块" aria-haspopup="dialog">
+        <img src="figure2-code.png" style="--size:270px" alt="code 标签之间可见导入 scanpy 和 anndata 的语句。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>可执行代码块</h3>
+          <button class="locate" type="button" aria-label="定位可执行代码块" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>浅绿色底覆盖完整代码段，首尾用 code 标签封住，右侧的箭头只从这一段出发。</dd>
+          <dt>作用</dt><dd>发给环境的是这段代码，上下的计划与回显留在对话中。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="information" data-areas="[[129,1013,941,104]]">
+      <button class="piece" type="button" aria-label="在原图中查看执行回显" aria-haspopup="dialog">
+        <img src="figure2-information.png" style="--size:360px" alt="information 标签内显示 (7417, 35477) 和省略号。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>执行回显</h3>
+          <button class="locate" type="button" aria-label="定位执行回显" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>紫色横条紧跟代码，information 标签说明括号里的数字由环境返回。</dd>
+          <dt>作用</dt><dd>这对数字是本轮执行的输出，智能体还可以据此继续分析，最终提交另有标记。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="turns" data-areas="[[149,1147,321,66]]">
+      <button class="piece" type="button" aria-label="在原图中查看省略的轮次" aria-haspopup="dialog">
+        <img src="figure2-turns.png" style="--size:194px" alt="两次分析之间写有 (multi turns...)。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>省略的轮次</h3>
+          <button class="locate" type="button" aria-label="定位省略的轮次" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>把 multi turns 和省略号单列一行，和代码块里代表省略语句的三个点区别开。</dd>
+          <dt>作用</dt><dd>从第一次回显到最后的核对，图中跳过了若干轮，不能用眼前两行代码直接推得答案。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="answer" data-areas="[[149,1335,544,55]]">
+      <button class="piece" type="button" aria-label="在原图中查看最终回答" aria-haspopup="dialog">
+        <img src="figure2-answer.png" style="--size:298px" alt="红色 answer 标签围住 1.1907。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>最终回答</h3>
+          <button class="locate" type="button" aria-label="定位最终回答" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>只给 answer 标签加红，把数值保留为正文色，读者能迅速找到提交边界。</dd>
+          <dt>作用</dt><dd>1.1907 是这一例交互提交的答案，整套系统的评测得分要另看实验结果。</dd>
+        </dl>
+      </div>
+    </article>
+  </section>
+  <section id="execution" aria-labelledby="execution-title">
+    <h2 id="execution-title">(c) 分布式执行<span>18 组</span></h2>
+    <article id="handoff" data-areas="[[151,796,400,49],[1201,434,184,426],[1394,313,278,42]]">
+      <button class="piece handoff" type="button" aria-label="在原图中查看跨区代码箭头" aria-haspopup="dialog">
+        <img src="figure2-handoff-from.png" style="--size:160px" alt="对话中的 import scanpy as sc">
+        <img src="figure2-handoff.png" style="--size:160px" alt="从左下指向右上的跨区箭头">
+        <img src="figure2-handoff-to.png" style="--size:160px" alt="执行卡里的同一行导入语句">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>跨区代码箭头</h3>
+          <button class="locate" type="button" aria-label="定位跨区代码箭头" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>箭头两端都露出浅绿色的 import scanpy as sc，隔着两个面板也能认出传递的是代码。</dd>
+          <dt>作用</dt><dd>左侧代码发往右侧执行卡，两端展示的后续语句不同，无法据此逐行核对完整代码。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="request" data-areas="[[1363,216,360,284]]">
+      <button class="piece" type="button" aria-label="在原图中查看执行端的代码卡" aria-haspopup="dialog">
+        <img src="figure2-request.png" style="--size:205px" alt="Code 卡片内显示代码，下面另有 Allocated Worker ID: 2。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>执行端的代码卡</h3>
+          <button class="locate" type="button" aria-label="定位执行端的代码卡" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>代码放进绿底内层，分配编号写在底边外侧，以免它被当作可执行语句。</dd>
+          <dt>作用</dt><dd>同一张卡回答了“执行什么”和“交给谁”，编号 2 对应右侧的生物任务环境。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="exchange" data-areas="[[1496,490,79,144]]">
+      <button class="piece" type="button" aria-label="在原图中查看相向的两根箭头" aria-haspopup="dialog">
+        <img src="figure2-exchange.png" style="--size:75px" alt="并排的两根蓝色竖箭头分别向下和向上。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>相向的两根箭头</h3>
+          <button class="locate" type="button" aria-label="定位相向的两根箭头" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>把方向相反的竖箭头错开，两个箭头尖都看得见，不会被读成单向下发。</dd>
+          <dt>作用</dt><dd>两根箭头接在代码卡和 Manager 之间，原图没有逐根说明传递内容。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="manager" data-areas="[[1304,541,444,234]]">
+      <button class="piece" type="button" aria-label="在原图中查看管理者群像" aria-haspopup="dialog">
+        <img src="figure2-manager.png" style="--size:225px" alt="一名站立者面向两人，右侧标注 Manager。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>管理者群像</h3>
+          <button class="locate" type="button" aria-label="定位管理者群像" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>一人面向多人，旁边写明 Manager，用人物关系提示协调职责。</dd>
+          <dt>作用</dt><dd>图中的管理器是一个调度容器，上接代码请求，向右连接多个 Worker，人物数量不代表容器数。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="actions" data-areas="[[1366,778,367,179]]">
+      <button class="piece" type="button" aria-label="在原图中查看调度动作清单" aria-haspopup="dialog">
+        <img src="figure2-actions.png" style="--size:222px" alt="Manager 下列出 Allocate workers、Delegate code、Check Status 等。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>调度动作清单</h3>
+          <button class="locate" type="button" aria-label="定位调度动作清单" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>三个短语都以动词开头，用项目符号并列，避免暗示必须按固定顺序循环。</dd>
+          <dt>作用</dt><dd>每段交互开始时，管理器分配新的 Worker，后续还要转发代码请求并检查状态。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="dispatch" data-areas="[[1758,482,218,154],[1744,796,258,154],[1737,1013,205,174]]">
+      <button class="piece dispatch" type="button" aria-label="在原图中查看空心与实心分支" aria-haspopup="dialog">
+        <img src="figure2-dispatch-open.png" style="--size:130px" alt="向右上方的空心箭头">
+        <img src="figure2-dispatch.png" style="--size:130px" alt="指向 Worker 2 的实心箭头和请求文字">
+        <img src="figure2-dispatch-more.png" style="--size:130px" alt="向右下方的空心箭头">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>空心与实心分支</h3>
+          <button class="locate" type="button" aria-label="定位空心与实心分支" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>上下两条只画轮廓，中间一条填实并写明请求对象，让这次走哪条路一眼可见。</dd>
+          <dt>作用</dt><dd>本例请求发给 Worker 2，其余分支保留了可选环境，箭头粗细没有标注流量。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="worker-id" data-areas="[[1420,450,267,37],[1747,872,251,65],[2255,1270,108,43]]">
+      <button class="piece worker-id" type="button" aria-label="在原图中查看跨区编号" aria-haspopup="dialog">
+        <img src="figure2-worker-id.png" style="--size:220px" alt="代码卡标有 Allocated Worker ID: 2">
+        <img src="figure2-id-bio.png" style="--size:220px" alt="Bio 卡底部标有 ID: 2">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>跨区编号</h3>
+          <button class="locate" type="button" aria-label="定位跨区编号" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>把 2 分别写在代码卡底部、派发箭头下和目标卡底部，读者不必再追一条长连线。</dd>
+          <dt>作用</dt><dd>三个编号把这次请求对应到 Bio 环境，换一次分配，编号和环境的对应关系也可能改变。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="worker" data-areas="[[1919,39,168,151],[1939,636,170,152],[1969,1302,169,150]]">
+      <button class="piece" type="button" aria-label="在原图中查看持扳手的工人" aria-haspopup="dialog">
+        <img src="figure2-worker.png" style="--size:134px" alt="站在底座上的工人手持大扳手。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>持扳手的工人</h3>
+          <button class="locate" type="button" aria-label="定位持扳手的工人" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>每张执行卡左上角都有一名持扳手的工人，换了标题和底色仍能认出同一类角色。</dd>
+          <dt>作用</dt><dd>工人对应接收代码的 Worker，和左侧负责调度的 Manager 群像分工明确。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="restart" data-areas="[[2083,65,493,68],[2127,657,393,71]]">
+      <button class="piece restart" type="button" aria-label="在原图中查看标题旁的回转箭头" aria-haspopup="dialog">
+        <img src="figure2-restart.png" style="--size:260px" alt="回转箭头和 Worker (General)">
+        <img src="figure2-restart-bio.png" style="--size:260px" alt="回转箭头和 Worker (Bio)">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>标题旁的回转箭头</h3>
+          <button class="locate" type="button" aria-label="定位标题旁的回转箭头" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>回转箭头紧贴 Worker 标题，作用范围看起来覆盖整个环境，而非其中一行代码。</dd>
+          <dt>作用</dt><dd>正文 §2.3 描述了环境重启机制，图中没有为此符号配图例，把它读作重启仍是推断。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="workers" data-areas="[[2085,145,447,235],[2084,747,449,303]]">
+      <button class="piece workers" type="button" aria-label="在原图中查看两类环境的能力清单" aria-haspopup="dialog">
+        <img src="figure2-general.png" style="--size:154px" alt="通用环境的三行能力">
+        <img src="figure2-bio.png" style="--size:154px" alt="生物环境在相同三行之后增加 Bio Libraries">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>两类环境的能力清单</h3>
+          <button class="locate" type="button" aria-label="定位两类环境的能力清单" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>两张卡前三行保持相同顺序，Bio 只在末尾多列一项，读者可以逐行比较。</dd>
+          <dt>作用</dt><dd>通用环境与生物环境都有内核、工具和库，图中额外的一行指出这次任务需要的领域依赖。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="kernel" data-areas="[[2102,145,406,81],[2100,742,400,84]]">
+      <button class="piece" type="button" aria-label="在原图中查看独立内核" aria-haspopup="dialog">
+        <img src="figure2-kernel.png" style="--size:245px" alt="Jupyter 标志旁写有 Jupyter Kernel。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>独立内核</h3>
+          <button class="locate" type="button" aria-label="定位独立内核" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>把内核写进每张 Worker 卡里，若移到卡片上方的公共区域，容易被看成共享内核。</dd>
+          <dt>作用</dt><dd>同一条交互轨迹可以跨轮保留变量，不同 Worker 的运行状态彼此隔离。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="tools" data-areas="[[2101,226,312,70],[2100,827,312,70]]">
+      <button class="piece" type="button" aria-label="在原图中查看交叉的工具" aria-haspopup="dialog">
+        <img src="figure2-tools.png" style="--size:184px" alt="交叉的螺丝刀和扳手旁写有 Tools。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>交叉的工具</h3>
+          <button class="locate" type="button" aria-label="定位交叉的工具" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>交叉工具放在配置清单的一行，旁边写 Tools，与卡片边缘代表执行者的持扳手人物分开。</dd>
+          <dt>作用</dt><dd>智能体可以从 Python 代码调用已注册的工具，工具函数在内核中执行。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="libraries" data-areas="[[2102,300,349,80],[2101,898,347,79]]">
+      <button class="piece" type="button" aria-label="在原图中查看通用程序库" aria-haspopup="dialog">
+        <img src="figure2-libraries.png" style="--size:208px" alt="Python 标志旁写有 Libraries。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>通用程序库</h3>
+          <button class="locate" type="button" aria-label="定位通用程序库" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>Python 标志提示技术环境，邻近的 Libraries 明确这一行说的是程序库。</dd>
+          <dt>作用</dt><dd>两张卡都保留这一行，读者由此能看出下方的生物专用库是在常规配置上增加的。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="bio-library" data-areas="[[2086,977,427,66],[151,796,400,49]]">
+      <button class="piece" type="button" aria-label="在原图中查看生物专用库" aria-haspopup="dialog">
+        <img src="figure2-bio-library.png" style="--size:256px" alt="scanpy 标志旁写有 Bio Libraries。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>生物专用库</h3>
+          <button class="locate" type="button" aria-label="定位生物专用库" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>只在 Bio 卡增加一行，用 scanpy 标志点出一个能在左侧代码里找到的包名。</dd>
+          <dt>作用</dt><dd>左边导入 scanpy，右边列出生物专用库，这一呼应解释了本例为何派给 Bio 环境。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="mounts" data-areas="[[2080,380,478,214],[2076,1054,470,213]]">
+      <button class="piece" type="button" aria-label="在原图中查看挂载卷虚线框" aria-haspopup="dialog">
+        <img src="figure2-mounts.png" style="--size:282px" alt="Mounted Volumes 虚线框里并排放置 Code 和 Data。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>挂载卷虚线框</h3>
+          <button class="locate" type="button" aria-label="定位挂载卷虚线框" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>虚线只圈住 Code 和 Data，标题写在圈内，避免把上方内核和库也读成挂载项。</dd>
+          <dt>作用</dt><dd>两种资源随 Worker 一起提供，能否写入要分别看工作区和数据集的权限。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="workspace" data-areas="[[2160,445,130,134],[2155,1120,127,129]]">
+      <button class="piece" type="button" aria-label="在原图中查看代码工作区" aria-haspopup="dialog">
+        <img src="figure2-workspace.png" style="--size:98px" alt="带代码符号的窗口下方标有 Code。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>代码工作区</h3>
+          <button class="locate" type="button" aria-label="定位代码工作区" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>窗口图标和 Code 标签放在挂载框里，同样是 Code，左上代码卡展示的是具体语句。</dd>
+          <dt>作用</dt><dd>管理器为 Worker 绑定可写工作区，旁边带锁的数据则以只读方式挂载。</dd>
         </dl>
       </div>
     </article>
@@ -141,13 +633,29 @@ article.text-only{grid-template-columns:1fr}
           <button class="locate" type="button" aria-label="定位数据文件夹上的锁" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
         </div>
         <dl>
-          <dt>画法</dt><dd>锁紧贴 Data。若挪到虚线框上，旁边的 Code 看起来也会被锁住。</dd>
-          <dt>作用</dt><dd>通用和生物任务用的库不同。两处重复的锁表明，数据集在两种环境下都只读。</dd>
+          <dt>画法</dt><dd>锁紧贴 Data，若挪到虚线框上，旁边的 Code 看起来也会被锁住。</dd>
+          <dt>作用</dt><dd>通用和生物环境里都重复这把锁，表示两处数据集都只读，图中没有说明是否加密。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="more" data-areas="[[1966,1302,411,149]]">
+      <button class="piece" type="button" aria-label="在原图中查看工人旁的省略号" aria-haspopup="dialog">
+        <img src="figure2-more.png" style="--size:235px" alt="第三个工人旁边只有省略号。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>工人旁的省略号</h3>
+          <button class="locate" type="button" aria-label="定位工人旁的省略号" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>先重复工人图标，再用省略号收尾，给三个点一个明确的省略对象。</dd>
+          <dt>作用</dt><dd>右侧还有未画全的 Worker，左下角的省略号则跳过了交互轮次，两处都没有指定数量。</dd>
         </dl>
       </div>
     </article>
   </section>
-  <footer>原图取自 Fan Nie 等，<a href="https://arxiv.org/abs/2601.16344v1" target="_blank" rel="noopener">DSGym v1</a> 第 3 页图 2 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。局部摘自原图，画法为本页解读。</footer>
+  <footer>原图取自 Fan Nie 等，<a href="https://arxiv.org/abs/2601.16344v1" target="_blank" rel="noopener">DSGym v1</a> 第 3 页图 2 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。局部从原图或 PDF 图层提取，部分并排对照。画法为本站解读，待人工复核。<br>
+    正文依据　<a href="DSGym-2601.16344v1.pdf#page=4">§2.1–2.3，第 4–5 页</a>。PDF 中 Standardization 使用 Century，分图标题使用 Times New Roman。位图内字体、图标原始来源及 AI 参与情况未知。</footer>
 </main>
 <dialog aria-labelledby="detail">
   <header>
@@ -175,6 +683,8 @@ function unavailable(img){
     note.append('图片未加载。',link);
     $('figure').append(note);
   }else{
+    img.hidden=true;
+    if(img.closest('.piece').querySelector('img:not([hidden])'))return;
     img.closest('.piece').hidden=true;
     img.closest('article').classList.add('text-only');
   }
@@ -183,6 +693,28 @@ document.querySelectorAll('main img').forEach(img=>{
   if(img.complete){if(!img.naturalWidth)unavailable(img);}
   else img.addEventListener('error',()=>unavailable(img),{once:true});
 });
+
+// 速览复用正文中的图片和标题，新增条目只需维护一处。
+const overview=$('#parts');
+for(const section of document.querySelectorAll('main section')){
+  const grid=document.createElement('div');
+  grid.className='contact';
+  for(const article of section.querySelectorAll('article')){
+    const link=document.createElement('a'), thumb=document.createElement('span');
+    link.href='#'+article.id;
+    thumb.className=article.querySelector('.piece').className;
+    for(const img of article.querySelectorAll('img')){
+      const copy=img.cloneNode();
+      copy.alt='';
+      copy.onerror=()=>copy.hidden=true;
+      thumb.append(copy);
+    }
+    link.append(thumb,article.querySelector('h3').textContent);
+    grid.append(link);
+  }
+  overview.append(grid);
+}
+overview.hidden=false;
 
 function layOut(focus) {
   const W=full.naturalWidth, H=full.naturalHeight;
@@ -208,7 +740,7 @@ function highlight(){
   svg.setAttribute('viewBox','0 0 '+W+' '+H);
   svg.replaceChildren();
   if(!regions.length)return;
-  const cutouts=regions.map(([x,y,w,h])=>[x-7,y-2,w+14,h+7]);
+  const cutouts=regions.map(([x,y,w,h])=>[x-4,y-2,w+8,h+7]);
   const shade=document.createElementNS(ns,'path');
   shade.setAttribute('d','M0 0H'+W+'V'+H+'H0Z '+cutouts.map(([x,y,w,h])=>'M'+x+' '+y+'h'+w+'v'+h+'h-'+w+'Z').join(' '));
   shade.setAttribute('fill-rule','evenodd');
