@@ -1,0 +1,22 @@
+# Keep new papers and figures local until their licenses have been checked.
+/assets/*/figure*.png
+/assets/*/figure*.jpg
+/assets/*/figure*.jpeg
+/assets/*/figure*.webp
+*.pdf
+!/assets/DSGym/DSGym-2601.16344v1.pdf
+!/assets/DSGym/figure2.png
+!/assets/DSGym/figure2-funnel.png
+!/assets/DSGym/figure2-lock.png
+!/assets/DAComp/DAComp-ICLR-2026.pdf
+!/assets/DAComp/figure1.png
+!/assets/DAComp/figure1-tree.png
+!/assets/DAComp/figure1-counts.png
+!/assets/DAComp/figure1-bubble.png
+!/assets/DAComp/figure1-robot.png
+*.zip
+.DS_Store
+.env
+.env.*
+__pycache__/
+*.pyc

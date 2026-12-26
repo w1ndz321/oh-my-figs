@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file: data: blob:; base-uri 'none'; form-action 'none'">
+<title>三秒试读 · 论文方法图</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#153433;--soft:#506765;--edge:#ccd9d3;--accent:#006957;--back:#f5f7f3}
+body{margin:0;background:var(--back);color:var(--ink);font:16px/1.55 "Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif}
+main{width:min(1440px,94%);margin:0 auto;padding:clamp(16px,3vh,36px) 0}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,3.5vw,36px);font-weight:700;letter-spacing:.03em}
+header,.controls,.actions,.sources,.settings,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.controls,footer{justify-content:space-between}
+header p,.small,footer{color:var(--soft);font-size:14px}
+button,select{font:inherit;color:inherit;cursor:pointer;border-radius:6px;border:1px solid #a8bbb4;background:white;min-height:42px;padding:7px 15px}
+button:hover:not(:disabled),select:hover{background:#e1eee6}
+button.primary{background:var(--accent);color:white;border-color:var(--accent);font-weight:600;padding-inline:26px}
+button.primary:hover:not(:disabled){background:#094f44}
+:focus-visible{outline:3px solid #c46a19;outline-offset:3px}
+button:disabled{cursor:default;opacity:.5}
+.controls{border-top:1px solid var(--edge);margin-top:20px;padding:16px 0}
+.settings{gap:clamp(15px,3vw,42px)}
+label{display:flex;align-items:center;gap:9px;font-size:15px;white-space:nowrap}
+output{color:var(--accent);font-variant-numeric:tabular-nums;font-weight:600;min-width:56px}
+input{accent-color:var(--accent);cursor:pointer;margin:0}
+input[type=range]{width:clamp(90px,13vw,210px)}
+input[type=checkbox]{height:18px;width:18px}
+#fileName{max-width:min(360px,100%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage{background:white;border:1px solid var(--edge);border-radius:5px;position:relative;height:clamp(300px,55vh,840px);display:grid;place-items:center;overflow:hidden}
+#figure{display:block;visibility:hidden;max-width:100%;height:auto;position:absolute;inset:0;margin:auto}
+#cover{text-align:center;width:min(96%,650px);padding:14px}
+#cover h2{font-size:clamp(22px,3vw,30px);font-weight:600;margin-bottom:10px}
+#cover p{color:var(--soft);line-height:1.9;text-wrap:balance}
+#bar{position:absolute;top:0;left:0;width:100%;height:3px;transform-origin:left;background:var(--accent)}
+@keyframes drain{to{transform:scaleX(0)}}
+#bar.running{animation:drain 3s linear forwards}
+@media (prefers-reduced-motion:reduce){#bar.running{animation:none}}
+.actions{margin:18px 0}
+#status{margin-left:auto;color:var(--soft);font-size:14px}
+footer{border-top:1px solid var(--edge);padding-top:14px;gap:4px 20px}
+@media(max-width:760px){
+  main{width:92%}header{align-items:flex-start}header p{margin-top:3px}
+  .controls{margin-top:14px;padding:12px 0;gap:8px}.settings,.sources{width:100%;gap:8px}
+  label.range{width:100%;display:grid;grid-template-columns:3.5em 1fr 4.8em}
+  input[type=range]{width:100%}output{text-align:right}
+  #stage{height:clamp(230px,38vh,520px)}
+  button,select{padding:6px 12px;min-height:40px;font-size:15px}
+  .actions{gap:8px;margin:12px 0}button.primary{padding-inline:16px}#status{margin:0;width:100%}
+  #fileName{max-width:100%}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>三秒试读</h1><p>让文字模糊到难以辨认，看看图的结构还能留下多少。</p></div>
+    <div class="sources">
+      <select id="source" aria-label="选择示例或本地图">
+        <option value="masked-mean">示例一</option>
+        <option value="orthogonal-update">示例二</option>
+        <option value="coding-flow">示例三 A</option>
+        <option value="coding-comparison">示例三 B</option>
+        <option value="local" id="local" hidden>本地图</option>
+      </select>
+      <button id="choose">打开本地图</button>
+      <input type="file" id="picker" accept=".svg,.png,.jpg,.jpeg,.webp" hidden>
+    </div>
+  </header>
+  <div class="controls">
+    <div class="settings">
+      <label class="range">图宽 <input type="range" id="size" min="180" max="1400" value="720" step="10"><output for="size" id="sizeOut"></output></label>
+      <label class="range">模糊 <input type="range" id="blur" min="0" max="5" value="1.5" step=".25"><output for="blur" id="blurOut"></output></label>
+      <label><input type="checkbox" id="gray">灰度</label>
+    </div>
+    <span class="small" id="fileName"></span>
+  </div>
+  <div id="stage">
+    <img id="figure" alt="待检查的图">
+    <div id="cover"><h2 id="heading">正在读取图像</h2><p id="hint"></p></div>
+    <div id="bar" hidden></div>
+  </div>
+  <div class="actions">
+    <button id="start" class="primary" disabled>看三秒</button>
+    <button id="inspect" disabled>持续预览</button>
+    <button id="original" disabled>看原图</button>
+    <button id="hide" disabled>遮住</button>
+    <span id="status" role="status"></span>
+  </div>
+  <footer>
+    <p>支持 SVG、PNG、JPEG 和 WebP。文件仅在本机显示。</p>
+    <p>图像会按窗口缩放。原图模式恢复彩色和清晰度，实际印刷尺寸请在排版稿中复核。</p>
+  </footer>
+</main>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const source=el("source"), picker=el("picker"), stage=el("stage"), fig=el("figure");
+const size=el("size"), blur=el("blur"), gray=el("gray"), bar=el("bar");
+const labels={ready:"等待试读",timed:"试读中",inspect:"持续预览",original:"原图模式",hidden:"已遮住"};
+const actions=["start","inspect","original","hide"].map(el);
+let mode="loading", timer, loaded=false, localURL="", localName="";
+function settings(){
+  el("sizeOut").textContent=size.value+" px";
+  el("blurOut").textContent=blur.value+" px";
+  if(!loaded) return;
+  const ratio=fig.naturalWidth/fig.naturalHeight || 1;
+  const width=Math.min(+size.value,stage.clientWidth-16,(stage.clientHeight-16)*ratio);
+  fig.style.width=width+"px";
+  fig.style.filter=mode==="original"?"none":"grayscale("+(gray.checked?1:0)+") blur("+blur.value+"px)";
+  el("status").textContent=labels[mode]+" · 显示宽度 "+Math.round(width)+" px";
+}
+function display(next){
+  clearTimeout(timer);
+  mode=next;
+  const covered=["loading","error","hidden","ready"].includes(mode);
+  fig.style.visibility=covered?"hidden":"visible";
+  el("cover").hidden=!covered;
+  bar.hidden=true;
+  bar.classList.remove("running");
+  const messages={
+    loading:["正在读取图像",""],
+    ready:["图已就绪","点击“看三秒”。图像消失后，先凭记忆复述，再对照原图。"],
+    hidden:["先凭记忆复述","哪些部分连在一起？哪些位置可以相互比较？先画下结构，再点“看原图”追踪一个具体对象。"],
+    error:["无法显示这张图","可选择本机图像重试。内置示例需保留压缩包中的 examples 目录。"]
+  };
+  if(covered) [el("heading").textContent,el("hint").textContent]=messages[mode];
+  actions.forEach(button=>button.disabled=!loaded);
+  if(!loaded) el("status").textContent="";
+  settings();
+  if(mode==="timed"){
+    bar.hidden=false;
+    void bar.offsetWidth;
+    bar.classList.add("running");
+    timer=setTimeout(()=>display("hidden"),3000);
+  }
+}
+function load(){
+  loaded=false;
+  display("loading");
+  const local=source.value==="local";
+  el("fileName").textContent=local?localName:"";
+  fig.onload=()=>{loaded=true;display("ready")};
+  fig.onerror=()=>{loaded=false;display("error")};
+  fig.src=local?localURL:"../examples/"+source.value+".svg";
+}
+el("choose").onclick=()=>picker.click();
+picker.onchange=()=>{
+  const file=picker.files[0];
+  if(!file) return;
+  if(localURL) URL.revokeObjectURL(localURL);
+  localName=file.name;
+  localURL=URL.createObjectURL(file);
+  el("local").hidden=false;
+  source.value="local";
+  picker.value="";
+  load();
+};
+source.onchange=load;
+el("start").onclick=()=>display("timed");
+el("inspect").onclick=()=>display("inspect");
+el("original").onclick=()=>display("original");
+el("hide").onclick=()=>display("hidden");
+size.oninput=settings;
+function adjust(){
+  if(mode==="original") display("inspect");
+  else settings();
+}
+blur.oninput=adjust;
+gray.onchange=adjust;
+window.addEventListener("resize",settings);
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden && mode==="timed") display("hidden");
+});
+source.selectedIndex=0;
+load();
+</script>
+</body>
+</html>

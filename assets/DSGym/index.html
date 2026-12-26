@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>DSGym · 图 2 · 任务标准化、智能体交互与分布式执行</title>
+<style>
+:root{--ink:#1c1d20;--sub:#65676e;--rule:#dedfe2;--link:#0065b9;--base:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#fff;font:16px/1.65 var(--base);-webkit-font-smoothing:antialiased}
+main{width:min(1000px,89%);margin:0 auto;padding:clamp(30px,4vw,58px) 0 30px}
+h1,h2,h3,p,figure,dl,dd{margin:0}
+a,button{color:var(--link);cursor:pointer;text-underline-offset:4px}
+a{text-decoration:none}
+button{background:none;border:0;font:inherit;padding:0}
+button:focus-visible,a:focus-visible{outline:3px solid var(--link);outline-offset:4px}
+.icon{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round;stroke-linecap:round;flex:none}
+a.paper,.locate,.enlarge{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;font-size:14px;white-space:nowrap;line-height:1.4}
+a:hover,.locate:hover,.enlarge:hover{text-decoration:underline;text-underline-offset:4px}
+header{display:grid;align-items:center;grid-template-columns:1fr auto;column-gap:22px;margin-bottom:clamp(27px,3.25vw,44px)}
+h1{font-size:clamp(37px,4.3vw,54px);font-weight:650;line-height:1.1;letter-spacing:-.052em}
+header p{grid-column:1/-1;margin-top:9px;font-size:clamp(15px,1.55vw,19px);font-weight:400;letter-spacing:-.012em;line-height:1.35;color:var(--sub);text-wrap:balance}
+.home{display:inline-block;color:var(--sub);font-size:14px;margin-bottom:21px}
+article{scroll-margin-top:18px}
+article:target h3{color:var(--link)}
+article:target h3::before{content:"";display:inline-block;background:currentColor;width:3px;height:1em;vertical-align:-.08em;margin-right:9px;border-radius:2px}
+a.paper{align-self:center;font-size:16px}
+.hero{display:block;cursor:zoom-in;width:100%;line-height:0}
+img{max-width:100%;display:block}
+.hero img{width:100%;height:auto}
+figcaption,.heading,dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+figcaption{margin-top:12px;font-size:15px;color:var(--sub)}
+figcaption b{color:var(--ink);font-weight:600;margin-right:13px;white-space:nowrap}
+.enlarge{color:var(--sub)}
+section{margin-top:clamp(42px,4.1vw,59px)}
+h2{font-size:clamp(23px,2.5vw,29px);letter-spacing:-.045em;line-height:1.3;font-weight:650;padding-bottom:21px}
+article{display:grid;grid-template-columns:33% 1fr;align-items:center;gap:5%;border-top:1px solid var(--rule);padding:35px 0 37px;break-inside:avoid}
+.piece{display:flex;width:100%;align-items:center;justify-content:center;cursor:zoom-in;line-height:0}
+.piece img{width:min(100%,var(--size));height:auto;max-height:182px;object-fit:contain}
+#bubble img{clip-path:polygon(0 0,100% 0,100% 57%,94% 70%,87% 82%,88% 100%,0 100%)}
+#lock img{border-radius:5px}
+.heading{margin-bottom:12px}
+h3{font-size:22px;font-weight:630;letter-spacing:-.032em;line-height:1.35}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;line-height:1.65}
+dt{color:var(--sub);font-size:14px;line-height:1.89;white-space:nowrap}
+dd{color:#313237;letter-spacing:.005em;overflow-wrap:anywhere;text-wrap:pretty}
+footer{font-size:13px;color:var(--sub);margin-top:4px;border-top:1px solid var(--rule);padding-top:20px;text-wrap:pretty}
+footer a{color:inherit;text-decoration:underline;text-decoration-color:#bcc0c3}
+dialog{border:0;color:var(--ink);border-radius:17px;padding:0;background:white;overflow:hidden;width:min(96vw,1720px);max-width:none;max-height:96dvh}
+dialog::backdrop{background:rgba(15,20,28,.68)}
+dialog header{margin:0;padding:10px 15px 10px 24px;border-bottom:1px solid #e7e8eb}
+dialog header strong{font-size:17px;font-weight:600;line-height:1.3;margin-right:auto}
+dialog header button{min-height:40px;min-width:40px;line-height:1.4;font-size:14px}
+#close{font-size:28px;font-weight:300;color:var(--ink);border-radius:50%}
+#close:hover{background:#f5f5f7}
+#viewport{overflow:auto;overscroll-behavior:contain;max-height:calc(96dvh - 67px);min-height:0}
+#stage{position:relative;display:block;margin:auto;line-height:0;cursor:zoom-in}
+#stage.magnified{cursor:zoom-out}
+#stage img{width:100%;user-select:none}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+html:has(dialog[open]){overflow:hidden}
+@media(max-width:760px){
+ main{width:90%}
+ header{column-gap:8px}
+ h3{font-size:20px}
+ a.paper{font-size:15px}
+ section{margin-top:34px}
+ article{gap:4%;grid-template-columns:30% 1fr;padding:28px 0}
+ dl{gap:8px 13px}
+ dd{font-size:15.5px}
+ figcaption{font-size:14px;align-items:baseline;margin-top:6px;gap:8px}
+ figcaption b{margin-right:8px}
+ .enlarge{font-size:13px}
+}
+@media(max-width:620px){
+ header p{text-wrap:pretty;margin-top:6px}
+ .hero{width:105%;margin-left:-2.5%}
+ .enlarge span{display:none}
+ .enlarge{min-width:36px;align-self:center;font-size:16px}
+ h2{padding-bottom:16px}
+ article{display:block;padding:28px 0}
+ .piece{margin-bottom:21px}
+ .piece img{width:min(88%,calc(var(--size) * .9));max-height:148px}
+ .heading{margin-bottom:9px}
+ .locate{font-size:13px}
+ footer{font-size:12px}
+ dialog{border-radius:10px;width:97vw}
+ dialog header{padding:6px 5px 6px 14px;gap:8px}
+ dialog header strong{font-size:15px}
+}
+@media print{
+ main{width:100%;padding:0}
+ .paper,.locate,.enlarge,dialog{display:none!important}
+ h2{break-after:avoid}
+}
+[hidden]{display:none!important}
+article.text-only{grid-template-columns:1fr}
+.missing{font-size:15px;color:var(--sub);margin-top:10px}
+</style>
+<body>
+<main>
+  <a class="home" href="../../index.html">← 论文插图部件库</a>
+  <header>
+    <h1 lang="en">DSGym</h1>
+    <a href="DSGym-2601.16344v1.pdf#page=3" target="_blank" rel="noopener" class="paper" aria-label="打开论文第 3 页">论文 PDF<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+    <p lang="en">A Holistic Framework for Evaluating and Training Data Science Agents</p>
+  </header>
+  <figure>
+    <button type="button" class="hero" aria-label="放大图 2" aria-haspopup="dialog">
+      <img src="figure2.png" width="2700" height="1560" alt="左上是标准化任务，左下是智能体交互界面。右侧的管理器把任务分给不同的执行环境。">
+    </button>
+    <figcaption>
+      <span><b>图 2</b>任务标准化、智能体交互与分布式执行</span>
+      <button type="button" class="enlarge" aria-haspopup="dialog" aria-label="放大原图"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M15 8.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0M13 13l5 5M6 8.5h5m-2.5-2.5v5"/></svg><span>放大原图</span></button>
+    </figcaption>
+  </figure>
+  <section aria-labelledby="parts">
+    <h2 id="parts">部件解读</h2>
+    <article id="funnel" data-areas="[[370,70,354,278]]">
+      <button class="piece" type="button" aria-label="在原图中查看标准化漏斗" aria-haspopup="dialog">
+        <img src="figure2-funnel.png" style="--size:174px" alt="不同形状进入漏斗，出口是规整的方块，下面标有 Standardization。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>标准化漏斗</h3>
+          <button class="locate" type="button" aria-label="定位标准化漏斗" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>不同形状汇成规整的方块。下方写明“标准化”，避免把漏斗误读成筛选。</dd>
+          <dt>作用</dt><dd>左侧的文档和表格各不相同，右侧的任务对象却有统一结构，方便智能体读取。</dd>
+        </dl>
+      </div>
+    </article>
+    <article id="lock" data-areas="[[2350,427,168,151],[2346,1092,169,153]]">
+      <button class="piece" type="button" aria-label="在原图中查看数据文件夹上的锁" aria-haspopup="dialog">
+        <img src="figure2-lock.png" style="--size:119px" alt="小锁贴着标有 Data 的文件夹。">
+      </button>
+      <div class="text">
+        <div class="heading">
+          <h3>数据文件夹上的锁</h3>
+          <button class="locate" type="button" aria-label="定位数据文件夹上的锁" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4q0-1 1-1h3m6 0h3q1 0 1 1v3m0 6v3q0 1-1 1h-3m-6 0H4q-1 0-1-1v-3M10 7a3 3 0 1 0 .001 6 3 3 0 1 0 0-6"/></svg>原图位置</button>
+        </div>
+        <dl>
+          <dt>画法</dt><dd>锁紧贴 Data。若挪到虚线框上，旁边的 Code 看起来也会被锁住。</dd>
+          <dt>作用</dt><dd>通用和生物任务用的库不同。两处重复的锁表明，数据集在两种环境下都只读。</dd>
+        </dl>
+      </div>
+    </article>
+  </section>
+  <footer>原图取自 Fan Nie 等，<a href="https://arxiv.org/abs/2601.16344v1" target="_blank" rel="noopener">DSGym v1</a> 第 3 页图 2 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。局部摘自原图，画法为本页解读。</footer>
+</main>
+<dialog aria-labelledby="detail">
+  <header>
+    <strong id="detail"></strong>
+    <button id="scale" type="button">放大</button>
+    <button id="close" type="button" aria-label="关闭">×</button>
+  </header>
+  <div id="viewport"><div id="stage"><img draggable="false" alt=""><svg aria-hidden="true"></svg></div></div>
+</dialog>
+<script>
+const $=s=>document.querySelector(s);
+const full=$('.hero img'), viewer=$('dialog'), viewport=$('#viewport'), stage=$('#stage');
+const svg=$('#stage svg'), detail=$('#detail'), scale=$('#scale');
+let regions=[], large=false;
+
+// 原图与部件可以只保存在本地。没有图像时仍可阅读解读、查阅论文。
+function unavailable(img){
+  if(img===full){
+    document.querySelectorAll('main button').forEach(b=>b.hidden=true);
+    document.querySelectorAll('article').forEach(row=>row.classList.add('text-only'));
+    const link=$('a.paper').cloneNode(false);
+    link.textContent='查看论文中的原图 ↗';
+    const note=document.createElement('p');
+    note.className='missing';
+    note.append('图片未加载。',link);
+    $('figure').append(note);
+  }else{
+    img.closest('.piece').hidden=true;
+    img.closest('article').classList.add('text-only');
+  }
+}
+document.querySelectorAll('main img').forEach(img=>{
+  if(img.complete){if(!img.naturalWidth)unavailable(img);}
+  else img.addEventListener('error',()=>unavailable(img),{once:true});
+});
+
+function layOut(focus) {
+  const W=full.naturalWidth, H=full.naturalHeight;
+  const available=(window.visualViewport?.height||innerHeight)*.96-70;
+  const fit=Math.min(viewport.clientWidth, available*W/H);
+  let width=fit;
+  if(large) width=Math.max(fit*1.65,Math.min(W,Math.max(1240,fit*2.4)));
+  if(regions.length && !focus){
+    const x0=Math.min(...regions.map(b=>b[0])), x1=Math.max(...regions.map(b=>b[0]+b[2]));
+    const y0=Math.min(...regions.map(b=>b[1])), y1=Math.max(...regions.map(b=>b[1]+b[3]));
+    focus=[(x0+x1)/2,(y0+y1)/2];
+    if(large) width=Math.max(fit,Math.min(width,viewport.clientWidth*W/(x1-x0+88),available*W/(y1-y0+88)));
+  }
+  if(!focus)focus=[W/2,H/2];
+  stage.style.width=width+'px';
+  stage.classList.toggle('magnified',large);
+  scale.textContent=large?'查看全图':'放大';
+  viewport.scrollTo(focus[0]*width/W-viewport.clientWidth/2,focus[1]*width/W-viewport.clientHeight/2);
+}
+
+function highlight(){
+  const W=full.naturalWidth, H=full.naturalHeight, ns=svg.namespaceURI;
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  svg.replaceChildren();
+  if(!regions.length)return;
+  const cutouts=regions.map(([x,y,w,h])=>[x-7,y-2,w+14,h+7]);
+  const shade=document.createElementNS(ns,'path');
+  shade.setAttribute('d','M0 0H'+W+'V'+H+'H0Z '+cutouts.map(([x,y,w,h])=>'M'+x+' '+y+'h'+w+'v'+h+'h-'+w+'Z').join(' '));
+  shade.setAttribute('fill-rule','evenodd');
+  shade.setAttribute('fill','rgba(17,24,39,.24)');
+  svg.append(shade);
+  for(const [x,y,w,h] of cutouts){
+    for(const [stroke,weight] of [['#fff',4.5],['#0064db',2.3]]){
+      const rect=document.createElementNS(ns,'rect');
+      const attrs={x,y,width:w,height:h,stroke,fill:'none','stroke-width':weight,'vector-effect':'non-scaling-stroke'};
+      for(const [key,value] of Object.entries(attrs)) rect.setAttribute(key,value);
+      svg.append(rect);
+    }
+  }
+}
+
+async function inspect(part,event){
+  if(!full.complete)await full.decode();
+  if(!full.naturalWidth||!viewer.showModal){window.open(full.src,'_blank');return;}
+  regions=part?JSON.parse(part.dataset.areas):[];
+  detail.textContent=part?part.querySelector('h3').textContent:'DSGym · 图 2';
+  const pic=$('#stage img');
+  pic.src=full.src;
+  pic.width=full.naturalWidth;
+  pic.style.aspectRatio=full.naturalWidth+'/'+full.naturalHeight;
+  pic.alt=full.alt;
+  large=innerWidth<=620;
+  let focus=null;
+  if(large && !part && event.detail && event.target.closest("button").classList.contains('hero')){
+    const box=full.getBoundingClientRect();
+    focus=[(event.clientX-box.left)*full.naturalWidth/box.width,(event.clientY-box.top)*full.naturalHeight/box.height];
+  }
+  highlight();
+  viewer.showModal();
+  layOut(focus);
+}
+
+document.querySelectorAll('main button').forEach(button=>{
+  button.addEventListener('click',e=>inspect(button.closest('article'),e));
+});
+scale.onclick=()=>{large=!large;layOut()};
+stage.onclick=e=>{
+  const b=stage.getBoundingClientRect();
+  const p=[(e.clientX-b.left)*full.naturalWidth/b.width,(e.clientY-b.top)*full.naturalHeight/b.height];
+  large=!large;
+  layOut(p);
+};
+$('#close').onclick=()=>viewer.close();
+viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close()});
+window.addEventListener('resize',()=>{if(viewer.open)layOut()});
+</script>
+</body>
+</html>

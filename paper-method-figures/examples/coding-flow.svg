@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 1360 392" width="1360" height="392" xml:lang="zh-CN" role="img" aria-labelledby="title desc" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="24" fill="#192f3b">
+  <title id="title">教学示例。第三人在何时参与访谈编码</title>
+  <desc id="desc">甲、乙独立标注三段原话，逐段比对。一致的 01 直接采纳。分歧的 02 和 03 由第三人回看原话，在甲乙的两个标签中选一个。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 16 8 0 16Z" fill="#192f3b"/>
+    </marker>
+  </defs>
+  <rect id="paper" width="1360" height="392" fill="#fff"/>
+  <g id="quotes" inkscape:label="三段虚构访谈">
+    <text x="24" y="98" font-size="27" font-weight="700">示例访谈片段</text>
+    <path d="M24 119H293" fill="none" stroke="#9badaf" stroke-width="2"/>
+    <g id="quote-01" transform="translate(24,157)">
+      <text fill="#4b626d" font-weight="600">01</text><text x="48" font-size="22">等车要半小时。</text>
+    </g>
+    <g id="quote-02" transform="translate(24,205)">
+      <text fill="#4b626d" font-weight="600">02</text><text x="48" font-size="22">多花十元，快半小时。</text>
+    </g>
+    <g id="quote-03" transform="translate(24,253)">
+      <text fill="#4b626d" font-weight="600">03</text><text x="48" font-size="22">多等一会，能省五元。</text>
+    </g>
+  </g>
+  <g id="distribute" inkscape:label="相同材料送交两人" fill="none" stroke="#192f3b" stroke-width="4">
+    <path d="M291 131H305V264H291" stroke-width="2.5"/>
+    <path d="M305 196H338"/>
+    <circle cx="338" cy="196" r="4" fill="#192f3b"/>
+    <path d="M338 196V125Q338 108 355 108H385" marker-end="url(#arrow)"/>
+    <path d="M338 196V267Q338 284 355 284H385" marker-end="url(#arrow)"/>
+  </g>
+  <g id="independent-labels" inkscape:label="两人独立标注" text-anchor="middle">
+    <text x="528" y="36" font-weight="700" font-size="27">独立标注</text>
+    <g id="coder-a" transform="translate(0,108)">
+      <text x="416" y="9" font-size="27" font-weight="700">甲</text>
+      <g id="a-01" transform="translate(485,0)">
+        <text y="-26" font-size="19" fill="#4b626d">01</text>
+        <text y="9" font-weight="500">时间</text>
+      </g>
+      <g id="a-02" transform="translate(560,0)">
+        <text y="-26" font-size="19" fill="#4b626d">02</text>
+        <text y="9" font-weight="500">费用</text>
+      </g>
+      <g id="a-03" transform="translate(635,0)">
+        <text y="-26" font-size="19" fill="#4b626d">03</text>
+        <text y="9" font-weight="500">费用</text>
+      </g>
+      <path d="M451 30H669" stroke="#9badaf" stroke-width="2"/>
+    </g>
+    <g id="coder-b" transform="translate(0,284)">
+      <text x="416" y="9" font-size="27" font-weight="700">乙</text>
+      <g id="b-01" transform="translate(485,0)">
+        <text y="-26" font-size="19" fill="#4b626d">01</text>
+        <text y="9" font-weight="500">时间</text>
+      </g>
+      <g id="b-02" transform="translate(560,0)">
+        <text y="-26" font-size="19" fill="#4b626d">02</text>
+        <text y="9" font-weight="500">时间</text>
+      </g>
+      <g id="b-03" transform="translate(635,0)">
+        <text y="-26" font-size="19" fill="#4b626d">03</text>
+        <text y="9" font-weight="500">时间</text>
+      </g>
+      <path d="M451 30H669" stroke="#9badaf" stroke-width="2"/>
+    </g>
+  </g>
+  <g id="compare" inkscape:label="按编号逐段比较">
+    <g stroke="#192f3b" stroke-width="4" fill="none">
+      <path d="M679 108H697Q714 108 714 125V267Q714 284 697 284H679"/>
+      <circle cx="714" cy="196" r="4" fill="#192f3b"/>
+      <path d="M714 196H762" marker-end="url(#arrow)"/>
+    </g>
+    <path d="M774 196 850 135 926 196 850 257Z" stroke="#192f3b" stroke-width="3" fill="#f2f5f4"/>
+    <g text-anchor="middle" font-weight="700" font-size="23">
+      <text x="850" y="189">逐段</text><text x="850" y="219">比对</text>
+    </g>
+  </g>
+  <g id="routes" inkscape:label="两条互斥路径">
+    <g stroke="#192f3b" stroke-width="4" fill="none">
+      <path d="M926 196H958"/>
+      <circle cx="958" cy="196" r="4" fill="#192f3b"/>
+      <path d="M958 196V125Q958 108 975 108H1065" marker-end="url(#arrow)"/>
+      <path d="M958 196V267Q958 284 975 284H1065" marker-end="url(#arrow)"/>
+    </g>
+    <text x="986" y="89" font-weight="600">一致</text>
+    <text x="986" y="265" fill="#98401f" font-weight="600">分歧</text>
+  </g>
+  <g id="accept" inkscape:label="直接采用" text-anchor="middle">
+    <text x="1203" y="80" font-size="26" font-weight="700">直接采用共同标签</text>
+    <text id="out-01" x="1203" y="129" font-size="26">01　时间</text>
+  </g>
+  <g id="adjudicate" inkscape:label="分歧才请第三人裁定" text-anchor="middle">
+    <text x="1203" y="239" font-size="26" font-weight="700" fill="#98401f">第三人裁定</text>
+    <text x="1203" y="276" font-size="21">回看原话，从两者中选一</text>
+    <text id="out-02" x="1140" y="327" font-size="25">02 费用</text>
+    <text id="out-03" x="1265" y="327" font-size="25">03 时间</text>
+  </g>
+</svg>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 1360 392" width="1360" height="392" xml:lang="zh-CN" role="img" aria-labelledby="title desc" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="24" fill="#192f3b">
+  <title id="title">教学示例。逐段核对甲乙各自的标签、第三人裁定与最终标签</title>
+  <desc id="desc">甲乙独立标注。01 都选时间，直接采纳。02 和 03 均为甲选费用、乙选时间。第三人回看原话，02 选甲的费用，03 选乙的时间。框线标明分歧中被采用的标签。</desc>
+  <rect id="paper" width="1360" height="392" fill="#fff"/>
+  <g id="headers" inkscape:label="比较同一条目上的两次独立标注" text-anchor="middle">
+    <text x="27" y="77" text-anchor="start" font-size="27" font-weight="700">示例访谈片段</text>
+    <text x="594" y="32" font-size="21" fill="#4b626d">独立标注</text>
+    <path d="M437 43H751" stroke="#84999f" stroke-width="1.8"/>
+    <text x="507" y="77" font-size="26" font-weight="700">甲</text>
+    <text x="681" y="77" font-size="26" font-weight="700">乙</text>
+    <text x="947" y="77" font-size="26" font-weight="700">处理方式</text>
+    <text x="1230" y="77" font-size="26" font-weight="700">最终标签</text>
+    <path d="M26 96H1334" stroke="#192f3b" stroke-width="2.5"/>
+  </g>
+  <g id="row-01" inkscape:label="片段 01 的标注与处理" transform="translate(0,137)">
+    <text x="28" y="9" fill="#4b626d" font-weight="600">01</text>
+    <text id="quote-01" x="95" y="9">等车要半小时。</text>
+    <g text-anchor="middle">
+      <text id="a-01" x="507" y="9">时间</text>
+      <text id="b-01" x="681" y="9">时间</text>
+      <text id="decision-01" x="947" y="9">一致，直接采用</text>
+      <text id="out-01" x="1230" y="9" font-weight="700">时间</text>
+    </g>
+    <path d="M26 39H1334" stroke="#a7b7bc" stroke-width="1.5"/>
+  </g>
+  <g id="row-02" inkscape:label="片段 02 的标注与处理" transform="translate(0,215)">
+    <text x="28" y="9" fill="#4b626d" font-weight="600">02</text>
+    <text id="quote-02" x="95" y="9">多花十元，快半小时。</text>
+    <g text-anchor="middle">
+      <rect id="choice-02" x="455" y="-25" width="104" height="50" fill="#fff4ed" stroke="#98401f" stroke-width="2.4"/>
+      <text id="a-02" x="507" y="9">费用</text>
+      <text id="b-02" x="681" y="9">时间</text>
+      <text id="decision-02" x="947" y="9" fill="#98401f">第三人选甲的标签</text>
+      <text id="out-02" x="1230" y="9" font-weight="700">费用</text>
+    </g>
+    <path d="M26 39H1334" stroke="#a7b7bc" stroke-width="1.5"/>
+  </g>
+  <g id="row-03" inkscape:label="片段 03 的标注与处理" transform="translate(0,293)">
+    <text x="28" y="9" fill="#4b626d" font-weight="600">03</text>
+    <text id="quote-03" x="95" y="9">多等一会，能省五元。</text>
+    <g text-anchor="middle">
+      <rect id="choice-03" x="629" y="-25" width="104" height="50" fill="#fff4ed" stroke="#98401f" stroke-width="2.4"/>
+      <text id="a-03" x="507" y="9">费用</text>
+      <text id="b-03" x="681" y="9">时间</text>
+      <text id="decision-03" x="947" y="9" fill="#98401f">第三人选乙的标签</text>
+      <text id="out-03" x="1230" y="9" font-weight="700">时间</text>
+    </g>
+    <path d="M26 39H1334" stroke="#a7b7bc" stroke-width="1.5"/>
+  </g>
+  <g id="rule" inkscape:label="裁定条件" font-size="21">
+    <rect x="28" y="352" width="35" height="23" fill="#fff4ed" stroke="#98401f" stroke-width="2.4"/>
+    <text x="82" y="371">方框标出第三人采纳的标签。只有甲乙意见不一致时，第三人才回看原话，从两个候选标签中选一个。</text>
+  </g>
+</svg>

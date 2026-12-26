@@ -1,0 +1,4 @@
+interface:
+  display_name: "手绘论文方法图与流程图"
+  short_description: "从论文原文构图，用可编辑的对象和连线画清关键操作、分支与公式"
+  default_prompt: "请使用 $paper-method-figures 根据我提供的研究材料绘制可编辑的方法图。从原文提取主线，先安排对象和路径，再画出关键操作。核对方向、符号和约束，交付分组源文件、预览和图注。"

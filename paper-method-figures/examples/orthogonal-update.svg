@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 1200 488" width="1200" height="488" xml:lang="zh-CN" role="img" aria-labelledby="title description" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif" fill="#182e3b">
+  <title id="title">二维示例。去掉平行分量，再加回四分之一的正交残差</title>
+  <desc id="description">两个面板比例相同。给定非零向量 a 为 (4,0)，向量 b 为 (3,2)。沿 a 的投影 p 为 (3,0)，正交残差 r 为 (0,2)。将 r 的四分之一加到 a 上，结果 z 为 (4,0.5)。虚线标出完整残差的长度。</desc>
+  <defs>
+    <marker id="vector-tip" refX="17" refY="7" markerWidth="18" markerHeight="14" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 18 7 0 14 3.5 7Z" fill="#182e3b"/>
+    </marker>
+    <marker id="residual-tip" refX="17" refY="7" markerWidth="18" markerHeight="14" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 18 7 0 14 3.5 7Z" fill="#007568"/>
+    </marker>
+  </defs>
+  <rect id="paper" width="1200" height="488" fill="#fff"/>
+  <g id="decompose" inkscape:label="沿 a 分解 b">
+    <text x="290" y="43" font-size="25" font-weight="700" text-anchor="middle">二维示例　沿 <tspan font-family="Liberation Serif, Times New Roman, serif" font-style="italic" font-size="31">a</tspan> 分解 <tspan font-family="Liberation Serif, Times New Roman, serif" font-style="italic" font-size="31">b</tspan></text>
+    <g font-family="Liberation Serif, Times New Roman, serif" font-size="29">
+      <g id="left-a">
+        <path d="M72 294H488" fill="none" stroke="#182e3b" stroke-width="4" marker-end="url(#vector-tip)"/>
+        <text x="504" y="302" font-weight="700" font-style="italic">a</text>
+      </g>
+      <g id="left-b">
+        <path d="M72 294 384 86" fill="none" stroke="#182e3b" stroke-width="4" marker-end="url(#vector-tip)"/>
+        <text x="147" y="149"><tspan font-weight="700" font-style="italic">b</tspan> = (3, 2)</text>
+      </g>
+      <g id="projection-p">
+        <path d="M72 309V321H384V309" fill="none" stroke="#637783" stroke-width="2"/>
+        <text x="228" y="354" text-anchor="middle"><tspan font-weight="700" font-style="italic">p</tspan> = (3, 0)</text>
+      </g>
+      <g id="residual-r" fill="#007568">
+        <path d="M384 294V86" fill="none" stroke="#007568" stroke-width="5" marker-end="url(#residual-tip)"/>
+        <path d="M362 294V272H384" stroke="#007568" stroke-width="3" fill="none"/>
+        <text x="405" y="197"><tspan font-weight="700" font-style="italic">r</tspan> = (0, 2)</text>
+      </g>
+      <circle cx="72" cy="294" r="5.5"/>
+      <text x="38" y="304" font-style="italic">O</text>
+    </g>
+    <g id="formula-projection" inkscape:label="投影与残差公式" font-family="Liberation Serif, Times New Roman, serif" font-size="32">
+      <text x="106" y="425"><tspan font-weight="700" font-style="italic">p</tspan> =</text>
+      <g id="dot-ratio" font-size="29">
+        <text x="168" y="404"><tspan font-weight="700" font-style="italic">a</tspan><tspan dy="-11" font-size="17">T</tspan><tspan dy="11" font-weight="700" font-style="italic">b</tspan></text>
+        <path d="M158 416H222" stroke="#182e3b" stroke-width="2"/>
+        <text x="168" y="451"><tspan font-weight="700" font-style="italic">a</tspan><tspan dy="-11" font-size="17">T</tspan><tspan dy="11" font-weight="700" font-style="italic">a</tspan></text>
+      </g>
+      <text x="230" y="425"><tspan font-weight="700" font-style="italic">a</tspan>,</text>
+      <text x="310" y="425"><tspan font-weight="700" font-style="italic" fill="#007568">r</tspan> = <tspan font-weight="700" font-style="italic">b</tspan> − <tspan font-weight="700" font-style="italic">p</tspan></text>
+    </g>
+  </g>
+  <g id="update" inkscape:label="在 a 的末端加上四分之一残差">
+    <text x="892" y="43" font-size="25" font-weight="700" text-anchor="middle">将四分之一的残差加到 <tspan font-family="Liberation Serif, Times New Roman, serif" font-style="italic" font-size="31">a</tspan> 上</text>
+    <g font-family="Liberation Serif, Times New Roman, serif" font-size="29">
+      <g id="right-a">
+        <path d="M664 294H1080" fill="none" stroke="#182e3b" stroke-width="4" marker-end="url(#vector-tip)"/>
+        <text x="872" y="354" text-anchor="middle"><tspan font-weight="700" font-style="italic">a</tspan> = (4, 0)</text>
+      </g>
+      <g id="reference-r" inkscape:label="完整残差的长度参照" fill="#007568">
+        <path d="M1080 242V86" stroke="#007568" stroke-width="2.5" stroke-dasharray="8 7"/>
+        <path d="M1070 86H1090M1073 138H1087M1073 190H1087" stroke="#007568" stroke-width="2.5"/>
+        <text x="1056" y="97" text-anchor="end" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="22">完整残差 <tspan font-family="Liberation Serif, Times New Roman, serif" font-weight="700" font-style="italic" font-size="29">r</tspan> 的长度</text>
+      </g>
+      <g id="quarter-r" fill="#007568">
+        <path d="M1080 294V242" stroke="#007568" stroke-width="5" marker-end="url(#residual-tip)"/>
+        <g id="factor-one-fourth" text-anchor="middle" font-size="24">
+          <text x="1118" y="260">1</text>
+          <path d="M1106 269H1130" stroke="#007568" stroke-width="2"/>
+          <text x="1118" y="293">4</text>
+        </g>
+        <text x="1137" y="277" font-weight="700" font-style="italic">r</text>
+      </g>
+      <g id="result-z">
+        <path d="M664 294 1080 242" fill="none" stroke="#182e3b" stroke-width="4.5" marker-end="url(#vector-tip)"/>
+        <text x="835" y="224"><tspan font-weight="700" font-style="italic">z</tspan> = (4, 0.5)</text>
+      </g>
+      <circle cx="664" cy="294" r="5.5"/>
+      <text x="630" y="304" font-style="italic">O</text>
+    </g>
+    <g id="formula-update" inkscape:label="残差加权回注公式" font-family="Liberation Serif, Times New Roman, serif" font-size="32">
+      <text x="753" y="425"><tspan font-weight="700" font-style="italic">z</tspan> = <tspan font-weight="700" font-style="italic">a</tspan> +</text>
+      <g fill="#007568">
+        <g id="update-coefficient" font-size="28" text-anchor="middle">
+          <text x="860" y="404">1</text>
+          <path d="M845 416H875" stroke="#007568" stroke-width="2"/>
+          <text x="860" y="451">4</text>
+        </g>
+        <text x="882" y="425" font-weight="700" font-style="italic">r</text>
+      </g>
+      <text x="907" y="425">= (4, 0.5)</text>
+    </g>
+  </g>
+</svg>
