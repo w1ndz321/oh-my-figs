@@ -1,5 +1,7 @@
 # Paper Figure Components · 论文插图部件库
 
+[![打开在线图库](assets/badges/gallery.svg)](https://w1ndz321.github.io/paper-figure-components/)
+
 把论文插图拆成独立的视觉部件，记录每个部件为什么这样画、在整张图中起什么作用。
 
 [![绘图 Skill](assets/badges/skill.svg)](paper-method-figures/SKILL.md)
@@ -8,7 +10,7 @@
 
 ## 素材总表
 
-[打开在线图库 ↗](https://w1ndz321.github.io/paper-figure-components/)　点论文名看全图，点部件名看对应解读。点击裁片可在原图中定位。解读待人工复核。
+点论文名看全图，点部件名看对应解读。点击裁片可在原图中定位。解读待人工复核。
 
 | 论文与图号 | 素材 | 表达含义 | 全图作用 |
 |---|---|---|---|
