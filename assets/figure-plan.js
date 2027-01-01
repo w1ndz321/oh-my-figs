@@ -250,6 +250,138 @@ ${boxes.join('\n')}
     return lines.join('\n') + '\n';
   }
 
+  const drawioMargin = 32;
+  const drawioNodeWidth = 288;
+  const drawioRowGap = 44;
+  const drawioGutter = 176;
+  const drawioNodeStyle = 'shape=rectangle;rounded=0;html=0;whiteSpace=nowrap;align=center;verticalAlign=middle;fontSize=16;fontColor=#172b4d;fillColor=#eaf2ff;strokeColor=#416799;strokeWidth=2;';
+  const drawioSourceStyle = 'shape=rectangle;rounded=0;html=0;whiteSpace=nowrap;align=left;verticalAlign=middle;spacingLeft=16;fontSize=16;fontColor=#172b4d;fillColor=#f5f7fa;strokeColor=#9daec3;';
+
+  function drawioGraphemes(text) {
+    if (segmenter) return Array.from(segmenter.segment(text), item => item.segment);
+    return Array.from(text);
+  }
+
+  function wrapDrawio(text, columns) {
+    const items = drawioGraphemes(text);
+    const lines = [];
+    for (let start = 0; start < items.length;) {
+      let stop = Math.min(start + columns, items.length);
+      if (stop < items.length && !/\s/u.test(items[stop])) {
+        for (let split = stop - 1; split >= start + Math.floor(columns / 2); split -= 1) {
+          if (/\s/u.test(items[split])) {
+            stop = split + 1;
+            break;
+          }
+        }
+      }
+      lines.push(items.slice(start, stop).join(''));
+      start = stop;
+    }
+    return lines;
+  }
+
+  function drawioLabel(value, index) {
+    return wrapDrawio(labelFor(value, index), 12).join('\n');
+  }
+
+  function drawioReady(plan) {
+    return validLayout(plan) && plan.modules.every(value =>
+      typeof value === 'string' && value.trim() && clean(value) === value);
+  }
+
+  function drawioXml(value) {
+    return xml(value).replace(/\r/g, '&#13;').replace(/\n/g, '&#10;').replace(/\t/g, '&#9;');
+  }
+
+  function drawioGeometry(x, y, width, height) {
+    return `<mxGeometry x="${x}" y="${y}" width="${width}" height="${height}" as="geometry"/>`;
+  }
+
+  function drawioVertex(id, label, x, y, width, height, style = drawioNodeStyle) {
+    return `<mxCell id="${id}" value="${drawioXml(label)}" style="${style}" vertex="1" parent="1">${drawioGeometry(x, y, width, height)}</mxCell>`;
+  }
+
+  function drawioEdge(source, target, parallel) {
+    const ports = parallel ? 'exitX=1;exitY=0.5;entryX=0;entryY=0.5;' :
+      'exitX=0.5;exitY=1;entryX=0.5;entryY=0;';
+    const style = `noEdgeStyle=1;endArrow=block;endFill=1;strokeColor=#416799;strokeWidth=2;${ports}`;
+    return `<mxCell id="edge-${source}-${target}" edge="1" parent="1" source="module-${source}" target="module-${target}" style="${style}"><mxGeometry relative="1" as="geometry"/></mxCell>`;
+  }
+
+  function drawioPage(id, name, width, height, cells) {
+    return `<diagram id="${id}" name="${name}"><mxGraphModel grid="1" gridSize="10" guides="1" connect="1" arrows="1" page="1" pageScale="1" pageWidth="${width}" pageHeight="${height}" math="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells.join('')}</root></mxGraphModel></diagram>`;
+  }
+
+  function drawioNodes(plan) {
+    return plan.modules.map((value, index) => {
+      const label = drawioLabel(value, index);
+      return { index, label, height: 28 + 22 * label.split('\n').length };
+    });
+  }
+
+  function makeDrawioSources(references) {
+    const rows = [];
+    let width = 760;
+    for (const [index, { source }] of references.entries()) {
+      width = Math.max(width, source.href.length * 17 + 48);
+      const lines = [...wrapDrawio(`${index + 1}. ${source.title}`, 30), ...wrapDrawio(source.citation, 30)];
+      rows.push({ label: [...lines, source.href].join('\n'), height: 26 + 22 * (lines.length + 1) });
+    }
+    const height = rows.reduce((sum, row) => sum + row.height, 0) + Math.max(0, rows.length - 1) * 20;
+    const cells = [];
+    let top = drawioMargin;
+    rows.forEach((row, index) => {
+      cells.push(drawioVertex(`source-${index + 1}`, row.label, drawioMargin, top, width, row.height, drawioSourceStyle));
+      top += row.height + 20;
+    });
+    return drawioPage('sources', '来源', width + 2 * drawioMargin, height + 2 * drawioMargin, cells);
+  }
+
+  function makeDrawio(plan, includeSources = false) {
+    if (!drawioReady(plan)) return '';
+    const nodes = drawioNodes(plan);
+    const cells = [];
+    const parallel = plan.layout === 'parallel';
+    if (parallel) {
+      const first = nodes[0], last = nodes.at(-1), branches = nodes.slice(1, -1);
+      const branchHeight = branches.reduce((sum, node) => sum + node.height, 0) + drawioRowGap * (branches.length - 1);
+      const contentHeight = Math.max(branchHeight, first.height, last.height);
+      const middleX = drawioMargin + drawioNodeWidth + drawioGutter;
+      const lastX = middleX + drawioNodeWidth + drawioGutter;
+      const pageWidth = lastX + drawioNodeWidth + drawioMargin;
+      const pageHeight = contentHeight + 2 * drawioMargin;
+      cells.push(drawioVertex('module-1', first.label, drawioMargin,
+        drawioMargin + Math.floor((contentHeight - first.height) / 2), drawioNodeWidth, first.height));
+      let top = drawioMargin + Math.floor((contentHeight - branchHeight) / 2);
+      branches.forEach((node, offset) => {
+        cells.push(drawioVertex(`module-${offset + 2}`, node.label, middleX, top, drawioNodeWidth, node.height));
+        top += node.height + drawioRowGap;
+      });
+      cells.push(drawioVertex(`module-${nodes.length}`, last.label, lastX,
+        drawioMargin + Math.floor((contentHeight - last.height) / 2), drawioNodeWidth, last.height));
+      for (let index = 2; index < nodes.length; index += 1) {
+        cells.push(drawioEdge(1, index, true), drawioEdge(index, nodes.length, true));
+      }
+      const layout = drawioPage('layout', '布局', pageWidth, pageHeight, cells);
+      const pages = [layout];
+      if (includeSources && plan.references.size) pages.push(makeDrawioSources([...plan.references.values()]));
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<mxfile compressed="false">${pages.join('')}</mxfile>\n`;
+    }
+    const contentHeight = nodes.reduce((sum, node) => sum + node.height, 0) + drawioRowGap * (nodes.length - 1);
+    const pageWidth = drawioNodeWidth + 2 * drawioMargin;
+    const pageHeight = contentHeight + 2 * drawioMargin;
+    let top = drawioMargin;
+    nodes.forEach((node, index) => {
+      cells.push(drawioVertex(`module-${index + 1}`, node.label, drawioMargin, top, drawioNodeWidth, node.height));
+      top += node.height + drawioRowGap;
+    });
+    for (let index = 1; index < nodes.length; index += 1) cells.push(drawioEdge(index, index + 1, false));
+    const pages = [drawioPage('layout', '布局', pageWidth, pageHeight, cells)];
+    if (includeSources && plan.references.size) pages.push(makeDrawioSources([...plan.references.values()]));
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<mxfile compressed="false">${pages.join('')}</mxfile>\n`;
+  }
+
   function setup() {
     const dialog = document.getElementById('figure-plan');
     const search = document.querySelector('.component-search');
@@ -262,6 +394,8 @@ ${boxes.join('\n')}
     const add = find('[data-plan-add]');
     const downloadSvg = find('[data-plan-svg]');
     const downloadText = find('[data-plan-text]');
+    const downloadDrawio = find('[data-plan-drawio]');
+    const includeDrawioSources = find('[data-plan-drawio-sources]');
     const message = find('[data-plan-message]');
     const picks = new Map();
     const sources = new Map();
@@ -305,6 +439,9 @@ ${boxes.join('\n')}
     dialog.addEventListener('close', () => { if (!dialog.open) open.focus(); });
 
     function refreshPicks() {
+      // A different selection needs a fresh decision about source disclosure.
+      includeDrawioSources.checked = false;
+      includeDrawioSources.disabled = !plan.references.size;
       open.textContent = `绘图方案（${plan.references.size}）`;
       for (const [href, control] of picks) control.setAttribute('aria-pressed', String(plan.references.has(href)));
     }
@@ -399,6 +536,7 @@ ${boxes.join('\n')}
       const preset = presets[plan.layout];
       find('[data-plan-layout-hint]').textContent = `${preset.hint}${ok ? '' : ` 请至少添加 ${preset.min} 个模块。`}`;
       downloadSvg.disabled = downloadText.disabled = !ok;
+      downloadDrawio.disabled = !drawioReady(plan);
       preview.classList.toggle('plan-parallel', ok && plan.layout === 'parallel');
       scale.hidden = !ok || plan.layout !== 'parallel';
       if (scale.hidden) {
@@ -502,6 +640,8 @@ ${boxes.join('\n')}
     }
     downloadSvg.addEventListener('click', () => download('figure-plan.svg', makeSvg(plan), 'image/svg+xml;charset=utf-8'));
     downloadText.addEventListener('click', () => download('figure-instructions.txt', makeInstructions(plan), 'text/plain;charset=utf-8'));
+    downloadDrawio.addEventListener('click', () => download('figure-plan.drawio',
+      makeDrawio(plan, includeDrawioSources.checked), 'application/vnd.jgraph.mxfile+xml;charset=utf-8'));
 
     const fileInput = find('[data-plan-draft-file]');
     const openDraft = find('[data-plan-draft-open]');
@@ -563,7 +703,7 @@ ${boxes.join('\n')}
   if (typeof module === 'object' && module.exports) {
     module.exports = {
       newPlan, changeOrder, forgetReference, validLayout, readSource, makeSvg, makeInstructions,
-      encodeDraft, decodeDraft, importDraft,
+      makeDrawio, encodeDraft, decodeDraft, importDraft,
     };
   } else if (typeof document !== 'undefined') setup();
 })();

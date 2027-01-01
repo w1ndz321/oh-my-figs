@@ -1,6 +1,6 @@
 # 将绘图方案导出为可编辑的 draw.io
 
-在项目根目录，从符合 v1 约定的草稿 JSON 生成一个新文件。需要 Python 3.9+ 标准库，无需网络、浏览器或额外依赖。
+打开图库的「绘图方案」，在布局里填写模块，点击「下载可编辑 draw.io」。默认文件只有布局。勾选「包含出处」后会增加一页来源。更换参考、重置方案或打开另一份草稿后，请重新选择是否包含出处。两种文件都省略理由和变更笔记。\n\n命令行也可以从 v1 草稿 JSON 生成同类文件。需要 Python 3.9+ 标准库，无需联网。
 
 ```sh
 python3 -B scripts/plan_to_drawio.py docs/examples/plan.json plan.drawio
@@ -22,14 +22,20 @@ python3 -B scripts/plan_to_drawio.py docs/examples/plan.json --check
 
 参考 [`examples/plan.json`](examples/plan.json)。在图库选择「绘图方案」中的「保存草稿 JSON」即可得到此格式。命令行工具会额外检查布局是否完整。
 
-- UTF-8 JSON（允许文件开头有一个 BOM），最多 1 MiB。顶层只允许 `format`、`version`、`layout`、`modules`、`references`。`format` 固定为 `"oh-my-figs/plan"`，`version` 必须是整数 `1`，`layout` 为 `"pipeline"` 或 `"parallel"`。不接受重复字段。
+- UTF-8 JSON，可含一个 UTF-8 BOM，最多 1 MiB。顶层只允许 `format`、`version`、`layout`、`modules`、`references`。`format` 固定为 `"oh-my-figs/plan"`，`version` 必须是整数 `1`，`layout` 为 `"pipeline"` 或 `"parallel"`。不接受重复字段。
 - `modules` 按页面当前顺序排列，含 1–8 个单行字符串，各至多 120 个 UTF-16 码元。导出时去掉首尾空白，制表符转为空格，并按节点宽度加换行；同一行可混用中英文和 emoji。换行会尽量保留常见组合字符与 emoji 序列，不做完整的字体测量或 Unicode 字素分段。
 - `references` 按页面当前顺序排列，含 0–48 个对象，只含 `href`、`reason`、`change`。`href` 须精确匹配现有图库的部件链接且不重复（包括大小写、文件名和锚点）；不接受外部 URL 或分组锚点。`reason`、`change` 各可为空或多行，最多 2000 个 UTF-16 码元，与网页控件的 `maxLength` 一致，例如 `🧪` 计两个码元。不要在草稿填入个人信息；模块标签为用户可见的普通文本，脚本只转义，不识别其语义。
 
 ## 离线验证
 
+运行下面的测试，检查 XML 节点和连线、来源页、单词换行、中文和 emoji、输入上限及同名文件保护。最后一项对比同一份草稿在 JavaScript 和 Python 中生成的节点坐标、标签、端点与来源。
+
 ```sh
 python3 -B -m unittest discover -s scripts -p test_plan_to_drawio.py -v
+node --test scripts/check_plan.cjs scripts/check_draft.cjs
+python3 -B scripts/verify_drawio.py
 ```
 
-用标准库回读未压缩 XML，验证移动并编辑一枚节点后相关边仍引用原 ID，并覆盖分支和引用上下界、恶意文本与路径、UTF-16 限制、中文与 emoji 换行、同名文件与符号链接拒写。测试使用临时目录；受限环境可把 `TMPDIR` 指向获准的笔记目录。实际界面中的显示、拖动、字体与重存由独立验收另行检查。
+安装了 Playwright 和 Chrome 的环境可离线运行 `python3 -B scripts/verify_drawio_browser.py --channel chrome`。它在三种宽度下操作页面，解析下载的图稿，检查出处、笔记和重置后的勾选状态。若已安装 Chromium，可改用 `--executable-path` 指定浏览器程序。
+
+这些测试检查文件内容，未在第三方编辑器内操作。实际字体、折行和拖动后的连线路径仍取决于编辑器。

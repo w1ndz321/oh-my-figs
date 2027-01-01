@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const {
-  newPlan, changeOrder, forgetReference, validLayout, readSource, makeSvg, makeInstructions,
+  newPlan, changeOrder, forgetReference, validLayout, readSource, makeSvg, makeInstructions, makeDrawio,
 } = require('../assets/figure-plan.js');
 
 const source = readSource('assets/Example/index.html#sample', '部件 & 样例', '试验组', JSON.stringify({
@@ -104,5 +104,48 @@ test('exports remain usable without any browser storage APIs', () => {
     assert.match(makeInstructions(plan), /绘图指令/);
   } finally {
     for (const name of names) delete globalThis[name];
+  }
+});
+
+test('draw.io export has editable vertices, bound edges, escaped labels, and opt-in sources', () => {
+  const plan = selectedPlan();
+  plan.layout = 'parallel';
+  plan.modules = ['输入 & <', '分支一 🧪', '分支二', '输出'];
+  const xml = makeDrawio(plan);
+  assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>/);
+  assert.match(xml, /<mxfile compressed="false">/);
+  assert.equal((xml.match(/vertex="1"/g) ?? []).length, 4);
+  assert.equal((xml.match(/edge="1"/g) ?? []).length, 4);
+  assert.match(xml, /value="输入 &amp; &lt;"/);
+  assert.match(xml, /source="module-1" target="module-2"/);
+  assert.match(xml, /source="module-3" target="module-4"/);
+  assert.doesNotMatch(xml, /<diagram id="sources"/);
+  assert.doesNotMatch(xml, /理由|我的变化|assets\/Example\/index\.html#sample/);
+  const withSources = makeDrawio(plan, true);
+  assert.match(withSources, /<diagram id="sources" name="来源">/);
+  assert.match(withSources, /assets\/Example\/index\.html#sample/);
+  assert.match(withSources, /作者 &lt;示例&gt;，第 1 页图 1/);
+  assert.doesNotMatch(withSources, /合成伪造项|我的变化/);
+});
+
+test('draw.io refuses incomplete modules but preserves long Unicode labels as text', () => {
+  const plan = newPlan();
+  plan.modules = ['\t', '中文与 emoji 🧪', '中间', '输出'];
+  plan.layout = 'parallel';
+  assert.equal(makeDrawio(plan), '');
+  plan.modules[0] = '<script>alert(1)</script> " &';
+  const xml = makeDrawio(plan);
+  assert.match(xml, /&lt;script&gt;aler/);
+  assert.match(xml, /t\(1\)&lt;\/script/);
+  assert.match(xml, /&quot; &amp;/);
+  assert.doesNotMatch(xml, /<script|href=|xlink:/);
+});
+
+test('draw.io refuses invalid XML labels instead of silently changing text', () => {
+  for (const broken of ['x\u0000y', 'x\ud800', '\uffff']) {
+    const plan = newPlan();
+    plan.modules[0] = broken;
+    assert.equal(makeDrawio(plan), '');
+    assert.equal(plan.modules[0], broken);
   }
 });

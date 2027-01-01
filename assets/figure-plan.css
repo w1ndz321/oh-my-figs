@@ -37,3 +37,6 @@
 .plan-preview figcaption{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px}
 #figure-plan .plan-scale{font-weight:400}
 @media(max-width:700px){.plan-body{grid-template-columns:minmax(0,1fr);gap:16px}}
+
+#figure-plan .plan-drawio-sources{display:flex;align-items:center;gap:7px;margin:12px 0 0;font-size:14px}
+#figure-plan .plan-drawio-sources input{width:18px;height:18px;margin:0}
