@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -34,6 +35,8 @@ class Entry:
     labels: list[str] = field(default_factory=list)
     texts: list[str] = field(default_factory=list)
     details: list[tuple[str, str]] = field(default_factory=list)
+    areas: list[list[int]] = field(default_factory=list)
+    citation: str = ""
 
     @property
     def href(self) -> str:
@@ -126,6 +129,7 @@ class GalleryParser:
             if self.article_depth == 1:
                 self.finish_capture()
                 self.current = Entry(self.paper, self.page, self.section_id, self.section_title, attrs.get("id", ""))
+                self.current.areas = parse_areas(attrs.get("data-areas", ""))
         elif name == "h3" and self.current:
             self.capture = "title"
             self.buffer = []
@@ -162,6 +166,26 @@ class GalleryParser:
             entry.group_title = by_section.get(entry.group_id, entry.group_id)
 
 
+def parse_areas(value: str) -> list[list[int]]:
+    try:
+        areas = json.loads(value)
+    except (ValueError, RecursionError):
+        return []
+    if not isinstance(areas, list):
+        return []
+    return [box for box in areas if isinstance(box, list) and len(box) == 4
+            and all(type(number) is int and 0 <= number <= 1_000_000 for number in box)
+            and box[2] > 0 and box[3] > 0]
+
+
+def gallery_citation(source: str) -> str:
+    match = re.search(r"<footer>\s*(?:原图取自\s*)?([^<]+)<a\b[^>]*>([^<]+)</a>\s*(第\s*\d+\s*页图\s*\d+)", source)
+    if not match:
+        return ""
+    authors, edition, location = (html.unescape(value).strip() for value in match.groups())
+    return f"{authors}{edition}，{location}"
+
+
 def parse_entries() -> list[Entry]:
     all_entries: list[Entry] = []
     for page in PAGES:
@@ -170,6 +194,9 @@ def parse_entries() -> list[Entry]:
         source = page.read_text(encoding="utf-8")
         entries = parser.feed(source)
         parser.parse_group_titles(source)
+        citation = gallery_citation(source)
+        for entry in entries:
+            entry.citation = citation
         all_entries.extend(entries)
     return all_entries
 
@@ -195,8 +222,13 @@ def render(entries: list[Entry]) -> str:
         group = html.escape(group_name(entry.group_title), quote=True)
         keys = html.escape("\n".join(component_keys(entry.article_id, entry.images)), quote=True)
         paper = html.escape(entry.paper, quote=True)
+        reference = html.escape(json.dumps({
+            "citation": entry.citation,
+            "areas": entry.areas,
+            "structure": detail(entry, "作用"),
+        }, ensure_ascii=False, separators=(",", ":")), quote=True)
         cards.append(
-            f'''      <article class="result" data-search="{blob}" data-title="{title}" data-group="{group}" data-paper="{paper}" data-keys="{keys}">
+            f'''      <article class="result" data-search="{blob}" data-title="{title}" data-group="{group}" data-paper="{paper}" data-keys="{keys}" data-reference="{reference}">
         <a class="result-link" href="{html.escape(entry.href, quote=True)}">
           <span class="result-image"><img src="{html.escape('assets/' + entry.paper + '/' + src, quote=True)}" alt="{html.escape(alt, quote=True)}" loading="lazy"></span>
           <span class="result-copy"><strong>{html.escape(entry.title)}</strong><span class="result-meta">{html.escape(entry.paper)} · {html.escape(entry.group_title)}</span><span class="result-detail"><b>本意</b> {html.escape(role or drawing)} </span></span>
@@ -221,7 +253,7 @@ def render(entries: list[Entry]) -> str:
 {chr(10).join(cards)}
   </div>
   <p class="no-results" hidden data-no-results>没有匹配的部件。试试更短的术语，或 <button type="button" data-no-results-clear>清空搜索</button>。</p>
-  <noscript>关闭脚本时仍显示全部部件；点开卡片可进入对应分组和部件深链。</noscript>
+  <noscript>关闭脚本时仍显示全部部件及深链；对照和绘图方案需要脚本。</noscript>
 </section>'''
 
 

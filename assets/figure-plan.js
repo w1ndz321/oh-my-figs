@@ -1,0 +1,396 @@
+(() => {
+  'use strict';
+
+  const unknown = '未知';
+  const maxModules = 8;
+  const labelLimit = 120;
+  const noteLimit = 2000;
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const sourcePath = /^assets\/[A-Za-z0-9_-]+\/index\.html#[A-Za-z0-9_-]+$/;
+  const presets = {
+    pipeline: { name: '顺序流程', min: 1, hint: '从上到下，箭头只连接相邻步骤。' },
+    parallel: { name: '并行汇合', min: 4, hint: '首尾是共同输入与输出；中间各模块为并行分支。' },
+  };
+  const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+
+  function newPlan() {
+    return { layout: 'pipeline', modules: ['输入', '表示', '核心操作', '输出'], references: new Map() };
+  }
+
+  function validLayout(plan) {
+    return Object.hasOwn(presets, plan.layout) &&
+      plan.modules.length >= presets[plan.layout].min && plan.modules.length <= maxModules;
+  }
+
+  function changeOrder(modules, index, offset) {
+    const target = index + offset;
+    if (index < 0 || index >= modules.length || target < 0 || target >= modules.length) return index;
+    [modules[index], modules[target]] = [modules[target], modules[index]];
+    return target;
+  }
+
+  function forgetReference(plan, href, confirmRemoval) {
+    const entry = plan.references.get(href);
+    if (!entry || ((entry.reason.trim() || entry.change.trim()) && !confirmRemoval())) return false;
+    return plan.references.delete(href);
+  }
+
+  function clean(value) {
+    return String(value ?? '').replace(/[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, '\ufffd');
+  }
+
+  function xml(value) {
+    const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
+    return clean(value).replace(/[&<>"']/g, character => entities[character]);
+  }
+
+  function readSource(href, title, group, raw) {
+    if (!sourcePath.test(href)) return null;
+    let source;
+    try { source = JSON.parse(raw); } catch { source = null; }
+    const areas = Array.isArray(source?.areas) ? source.areas.filter(box =>
+      Array.isArray(box) && box.length === 4 && box.every(value => Number.isSafeInteger(value) && value >= 0) &&
+      box[2] > 0 && box[3] > 0) : [];
+    const text = value => typeof value === 'string' && value.trim() ? value.trim() : unknown;
+    return {
+      href, part: href.split('#')[1], paper: href.split('/')[1], title: text(title), group: text(group),
+      citation: text(source?.citation), structure: text(source?.structure), areas,
+    };
+  }
+
+  function areaText(areas) {
+    return areas.length ? areas.map(box => `(${box.join(', ')})`).join('；') : unknown;
+  }
+
+  function labelFor(value, index) {
+    return clean(String(value).trim().replace(/[\r\n\t]/g, ' ')).trim() || `模块 ${index + 1}`;
+  }
+
+  function wrap(text) {
+    const glyphs = segmenter ? Array.from(segmenter.segment(text), item => item.segment) : Array.from(text);
+    const lines = [];
+    for (let index = 0; index < glyphs.length; index += 12) lines.push(glyphs.slice(index, index + 12).join(''));
+    return lines;
+  }
+
+  function drawing(plan) {
+    const nodes = plan.modules.map((value, index) => {
+      const lines = wrap(labelFor(value, index));
+      return { index, lines, width: 264, height: 26 + lines.length * 23, left: 0, top: 0 };
+    });
+    const padding = 20;
+    const gap = 32;
+    const heightOf = list => list.reduce((height, node) => height + node.height, gap * (list.length - 1));
+    const stack = (list, left, top) => {
+      for (const node of list) {
+        node.left = left;
+        node.top = top;
+        top += node.height + gap;
+      }
+    };
+    const arrowRight = (from, to, middle) => `<path d="M${from} ${middle}H${to} m-7 -4 7 4 -7 4"/>`;
+    const paths = [];
+    let width, height;
+    if (plan.layout === 'parallel') {
+      const first = nodes[0], last = nodes.at(-1), branches = nodes.slice(1, -1);
+      const branchHeight = heightOf(branches);
+      height = Math.max(first.height, last.height, branchHeight) + padding * 2;
+      const lane = 64;
+      width = padding * 2 + first.width * 3 + lane * 2;
+      const middle = height / 2;
+      stack([first], padding, middle - first.height / 2);
+      stack(branches, padding + first.width + lane, middle - branchHeight / 2);
+      stack([last], width - padding - last.width, middle - last.height / 2);
+      const leftHub = first.left + first.width + lane / 2;
+      const rightHub = last.left - lane / 2;
+      const center = node => node.top + node.height / 2;
+      paths.push(`<path d="M${first.left + first.width} ${middle}H${leftHub} M${leftHub} ${center(branches[0])}V${center(branches.at(-1))}"/>`);
+      for (const branch of branches) {
+        const row = center(branch);
+        paths.push(arrowRight(leftHub, branch.left, row));
+        paths.push(`<path d="M${branch.left + branch.width} ${row}H${rightHub}"/>`);
+      }
+      paths.push(`<path d="M${rightHub} ${center(branches[0])}V${center(branches.at(-1))}"/>`);
+      paths.push(arrowRight(rightHub, last.left, middle));
+    } else {
+      width = nodes[0].width + padding * 2;
+      height = heightOf(nodes) + padding * 2;
+      stack(nodes, padding, padding);
+      const middle = width / 2;
+      for (let index = 1; index < nodes.length; index++) {
+        const bottom = nodes[index - 1].top + nodes[index - 1].height;
+        paths.push(`<path d="M${middle} ${bottom}V${nodes[index].top} m-4 -7 4 7 4 -7"/>`);
+      }
+    }
+    return { nodes, paths, width, height };
+  }
+
+  function makeSvg(plan, includeSources = true) {
+    if (!validLayout(plan)) return '';
+    const { nodes, paths, width, height } = drawing(plan);
+    const metadata = [...plan.references.values()].map(({ source }) => ({
+      paper: source.paper, citation: source.citation, part: source.part, areas: source.areas.length ? source.areas : unknown,
+    }));
+    const boxes = nodes.map(({ index, lines, width, height, left, top }) => {
+      const middle = left + width / 2;
+      const text = lines.map((line, row) => `<tspan x="${middle}" y="${top + 29 + row * 23}">${xml(line)}</tspan>`).join('');
+      return `<g id="module-${index + 1}"><rect x="${left}" y="${top}" width="${width}" height="${height}" rx="6" fill="#f3f8fc" stroke="#386084"/><text xml:space="preserve" text-anchor="middle" font-family="sans-serif" font-size="17" fill="#1c1d20">${text}</text></g>`;
+    });
+    return `<svg xmlns="${svgNS}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="plan-svg-title plan-svg-desc">
+<title id="plan-svg-title">${presets[plan.layout].name}</title><desc id="plan-svg-desc">原创布局草图，${nodes.length} 个可编辑模块。</desc>
+${includeSources ? `<metadata>${xml(JSON.stringify({ references: metadata }))}</metadata>\n` : ''}<g id="connections" fill="none" stroke="#386084" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${paths.join('')}</g>
+${boxes.join('\n')}
+</svg>\n`;
+  }
+
+  function makeInstructions(plan) {
+    if (!validLayout(plan)) return '';
+    const lines = [
+      '绘图指令｜原创草图', '', `结构：${presets[plan.layout].name}。${presets[plan.layout].hint}`,
+      '', '模块（按当前顺序）',
+      ...plan.modules.map((value, index) => `${index + 1}. ${labelFor(value, index)}`),
+      '', '按模块与箭头重画。保留文字、矩形和连线为可编辑对象；不要复用出处的图像、裁片或图标。',
+      '', '参考出处（定位坐标以原图左上为原点，顺序为左、上、宽、高，单位 px）',
+    ];
+    const note = value => clean(value).trim().replace(/\r\n?|\n/g, '\n  ') || '未填写';
+    if (!plan.references.size) lines.push('无（未选择参考）');
+    for (const { source, reason, change } of plan.references.values()) {
+      lines.push('', `${source.paper} · ${source.title} · ${source.group}`, `引用：${source.citation}`,
+        `部件定位：${source.href}`, `原图框：${areaText(source.areas)}`,
+        `选择理由：${note(reason)}`, `我的变更：${note(change)}`);
+    }
+    return lines.join('\n') + '\n';
+  }
+
+  function setup() {
+    const dialog = document.getElementById('figure-plan');
+    const search = document.querySelector('.component-search');
+    if (!dialog || typeof dialog.showModal !== 'function' || !search) return;
+    const find = selector => dialog.querySelector(selector);
+    const referenceList = find('[data-plan-references]');
+    const moduleList = find('[data-plan-modules]');
+    const layout = find('#plan-layout');
+    const preview = find('[data-plan-preview]');
+    const add = find('[data-plan-add]');
+    const downloadSvg = find('[data-plan-svg]');
+    const downloadText = find('[data-plan-text]');
+    const message = find('[data-plan-message]');
+    const picks = new Map();
+    let plan = newPlan();
+
+    function element(tag, text = '') {
+      const node = document.createElement(tag);
+      if (text) node.textContent = text;
+      return node;
+    }
+
+    function button(text, action, label = '') {
+      const node = element('button', text);
+      node.type = 'button';
+      if (label) node.setAttribute('aria-label', label);
+      node.addEventListener('click', action);
+      return node;
+    }
+
+    const toolbar = element('div');
+    toolbar.className = 'plan-toolbar';
+    const pickStatus = element('span');
+    pickStatus.className = 'plan-visually-hidden';
+    pickStatus.setAttribute('role', 'status');
+    const open = button('绘图方案（0）', () => {
+      if (dialog.open) return;
+      message.textContent = '';
+      renderReferences();
+      renderModules();
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    });
+    open.setAttribute('aria-haspopup', 'dialog');
+    open.setAttribute('aria-controls', dialog.id);
+    toolbar.append(open, pickStatus);
+    search.after(toolbar);
+    find('[data-plan-close]').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => { if (!dialog.open) open.focus(); });
+
+    function refreshPicks() {
+      open.textContent = `绘图方案（${plan.references.size}）`;
+      for (const [href, control] of picks) control.setAttribute('aria-pressed', String(plan.references.has(href)));
+    }
+
+    function removeReference(source) {
+      if (!forgetReference(plan, source.href, () => window.confirm('移除这条参考及其笔记？'))) return false;
+      refreshPicks();
+      return true;
+    }
+
+    for (const card of document.querySelectorAll('.result[data-reference]')) {
+      const link = card.querySelector('.result-link');
+      const source = readSource(link?.getAttribute('href') ?? '', card.dataset.title, card.dataset.group, card.dataset.reference);
+      if (!source) continue;
+      const pick = button('选作参考', () => {
+        if (plan.references.has(source.href)) {
+          if (removeReference(source)) pickStatus.textContent = `已移除：${source.title}`;
+          return;
+        }
+        plan.references.set(source.href, { source, reason: '', change: '' });
+        refreshPicks();
+        pickStatus.textContent = `已选作参考：${source.title}`;
+      }, `选作参考：${source.paper} · ${source.title}`);
+      pick.className = 'plan-pick';
+      pick.setAttribute('aria-pressed', 'false');
+      card.classList.add('plan-pickable');
+      card.append(pick);
+      picks.set(source.href, pick);
+    }
+
+    function renderReferences() {
+      referenceList.replaceChildren();
+      find('[data-plan-empty]').hidden = Boolean(plan.references.size);
+      for (const entry of plan.references.values()) {
+        const { source } = entry;
+        const row = element('li');
+        const heading = element('h4', `${source.paper} · ${source.title}`);
+        const citation = element('p', `引用：${source.citation}`);
+        const link = element('a', '部件与原图定位（新标签页）');
+        link.href = source.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.setAttribute('aria-label', `${link.textContent}：${source.title}`);
+        const location = element('p', `原图框（左、上、宽、高，px）：${areaText(source.areas)}`);
+        const structure = element('p', `结构含义（图库解读）：${source.structure}`);
+        const note = (key, title) => {
+          const field = element('label', title);
+          const input = element('textarea');
+          input.maxLength = noteLimit;
+          input.rows = 2;
+          input.value = entry[key];
+          input.addEventListener('input', () => { entry[key] = input.value; });
+          field.append(input);
+          return field;
+        };
+        const remove = button('移除参考', () => {
+          if (!removeReference(source)) return;
+          const next = row.nextElementSibling ?? row.previousElementSibling;
+          row.remove();
+          find('[data-plan-empty]').hidden = Boolean(plan.references.size);
+          (next?.querySelector('button') ?? layout).focus();
+          message.textContent = `已移除：${source.title}`;
+        }, `移除参考：${source.title}`);
+        row.append(heading, citation, link, location, structure, note('reason', '选择理由'), note('change', '我的变更'), remove);
+        referenceList.append(row);
+      }
+    }
+
+    const scale = button('放大查看', () => {
+      const detail = preview.classList.toggle('plan-detail');
+      scale.textContent = detail ? '查看全图' : '放大查看';
+      preview.scrollLeft = preview.scrollTop = 0;
+    });
+    scale.className = 'plan-scale';
+    scale.hidden = true;
+    preview.setAttribute('id', 'plan-drawing');
+    scale.setAttribute('aria-controls', 'plan-drawing');
+    find('#plan-preview-title').append(scale);
+
+    function renderPreview() {
+      const ok = validLayout(plan);
+      const preset = presets[plan.layout];
+      find('[data-plan-layout-hint]').textContent = `${preset.hint}${ok ? '' : ` 请至少添加 ${preset.min} 个模块。`}`;
+      downloadSvg.disabled = downloadText.disabled = !ok;
+      preview.classList.toggle('plan-parallel', ok && plan.layout === 'parallel');
+      scale.hidden = !ok || plan.layout !== 'parallel';
+      if (scale.hidden) {
+        preview.classList.remove('plan-detail');
+        scale.textContent = '放大查看';
+      }
+      if (ok) {
+        const markup = new DOMParser().parseFromString(makeSvg(plan, false), 'image/svg+xml');
+        preview.replaceChildren(document.importNode(markup.documentElement, true));
+      } else {
+        preview.replaceChildren(element('p', '模块不足，暂不能预览或导出。'));
+      }
+    }
+
+    function renderModules(focusIndex, control) {
+      layout.value = plan.layout;
+      moduleList.replaceChildren();
+      for (const [index, value] of plan.modules.entries()) {
+        const row = element('li');
+        const label = element('label', `模块 ${index + 1}`);
+        const input = element('input');
+        input.type = 'text';
+        input.maxLength = labelLimit;
+        input.value = value;
+        input.addEventListener('input', () => { plan.modules[index] = input.value; renderPreview(); });
+        label.append(input);
+        const actions = element('div');
+        actions.className = 'plan-module-actions';
+        for (const [name, offset] of [['上移', -1], ['下移', 1]]) {
+          const move = button(name, () => {
+            const target = changeOrder(plan.modules, index, offset);
+            renderModules(target, name);
+            message.textContent = `已移到位置 ${target + 1}`;
+          }, `${name}模块 ${index + 1}`);
+          move.disabled = index + offset < 0 || index + offset >= plan.modules.length;
+          actions.append(move);
+        }
+        actions.append(button('删除', () => {
+          plan.modules.splice(index, 1);
+          renderModules(Math.min(index, plan.modules.length - 1));
+          message.textContent = `已删除模块 ${index + 1}`;
+        }, `删除模块 ${index + 1}`));
+        row.append(label, actions);
+        moduleList.append(row);
+      }
+      add.disabled = plan.modules.length >= maxModules;
+      renderPreview();
+      if (focusIndex === -1) add.focus();
+      const row = moduleList.children[focusIndex];
+      if (row) {
+        const keep = [...row.querySelectorAll('button:not([disabled])')].find(item => item.textContent === control);
+        (keep ?? row.querySelector('input')).focus();
+      }
+    }
+
+    add.addEventListener('click', () => {
+      if (plan.modules.length >= maxModules) return;
+      plan.modules.push('');
+      renderModules(plan.modules.length - 1);
+      message.textContent = `已添加模块 ${plan.modules.length}`;
+    });
+    layout.addEventListener('change', () => { plan.layout = layout.value; renderPreview(); });
+    find('[data-plan-reset]').addEventListener('click', () => {
+      if (!window.confirm('重置参考、笔记和布局？')) return;
+      plan = newPlan();
+      refreshPicks();
+      renderReferences();
+      renderModules();
+      message.textContent = '方案已重置';
+    });
+
+    function download(name, content, type) {
+      if (!content) return;
+      let url;
+      try {
+        url = URL.createObjectURL(new Blob([content], { type }));
+        const anchor = element('a');
+        anchor.href = url;
+        anchor.download = name;
+        dialog.append(anchor);
+        try { anchor.click(); } finally { anchor.remove(); }
+      } catch {
+        message.textContent = '未能发起下载；请检查浏览器的下载设置。';
+        return;
+      } finally {
+        if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      message.textContent = '已请求下载，请检查浏览器的下载列表。';
+    }
+    downloadSvg.addEventListener('click', () => download('figure-plan.svg', makeSvg(plan), 'image/svg+xml;charset=utf-8'));
+    downloadText.addEventListener('click', () => download('figure-instructions.txt', makeInstructions(plan), 'text/plain;charset=utf-8'));
+  }
+
+  if (typeof module === 'object' && module.exports) {
+    module.exports = { newPlan, changeOrder, forgetReference, validLayout, readSource, makeSvg, makeInstructions };
+  } else if (typeof document !== 'undefined') setup();
+})();
