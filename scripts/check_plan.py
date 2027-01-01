@@ -52,7 +52,7 @@ def check_page() -> tuple[list[dict[str, str]], str]:
     homepage = (ROOT / 'index.html').read_text(encoding='utf-8')
     parser = SearchCards()
     parser.feed(homepage)
-    assert parser.prefix == [('script', 'assets/gallery.js'), ('style', 'assets/figure-plan.css'), ('script', 'assets/figure-plan.js')]
+    assert parser.prefix == [('script', 'assets/gallery.js'), ('style', 'assets/figure-plan.css'), ('style', 'assets/free-canvas.css'), ('script', 'assets/figure-plan.js'), ('script', 'assets/free-canvas.js')]
     assert all((ROOT / asset).is_file() for _, asset in parser.prefix)
     assert '<dialog id="figure-plan"' in homepage and '<dialog id="figure-plan" open' not in homepage
     assert len(parser.cards) == 48

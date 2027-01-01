@@ -396,6 +396,7 @@ ${boxes.join('\n')}
     const downloadText = find('[data-plan-text]');
     const downloadDrawio = find('[data-plan-drawio]');
     const includeDrawioSources = find('[data-plan-drawio-sources]');
+    const freeOpen = find('[data-plan-free-open]');
     const message = find('[data-plan-message]');
     const picks = new Map();
     const sources = new Map();
@@ -610,6 +611,19 @@ ${boxes.join('\n')}
       revision += 1;
       renderPreview();
     });
+    const freeResume = find('[data-plan-free-resume]');
+    function openCanvas(resume = false) {
+      const detail = {
+        modules: [...plan.modules], layout: plan.layout, resume,
+        reportError: text => { message.textContent = text; },
+        closeSource: () => { message.textContent = ''; dialog.close(); freeResume.hidden = false; },
+      };
+      window.dispatchEvent(new CustomEvent('ohmyfigs:open-free-canvas', { detail }));
+    }
+
+    freeOpen.addEventListener('click', () => openCanvas());
+    freeResume.addEventListener('click', () => openCanvas(true));
+
     find('[data-plan-reset]').addEventListener('click', () => {
       if (!window.confirm('重置参考、笔记和布局？')) return;
       plan = newPlan();

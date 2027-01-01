@@ -7,7 +7,9 @@
 <meta name="description" content="从论文原图中拆出视觉部件，查看每一处画法、含义及其在全图中的作用。">
 <script src="assets/gallery.js" defer></script>
 <link rel="stylesheet" href="assets/figure-plan.css">
+<link rel="stylesheet" href="assets/free-canvas.css">
 <script src="assets/figure-plan.js" defer></script>
+<script src="assets/free-canvas.js" defer></script>
 <style>
 *{box-sizing:border-box}
 body{width:min(1160px,calc(100% - 32px));margin:auto;color:#1c1d20;background:white;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
@@ -668,6 +670,13 @@ figure1-visuals" data-reference="{&quot;citation&quot;:&quot;Fangyu Lei 等，DA
         <figcaption id="plan-preview-title">原创布局预览</figcaption>
         <div data-plan-preview role="region" aria-labelledby="plan-preview-title" tabindex="0"></div>
       </figure>
+      <div class="free-launch">
+        <div><strong>自由画布</strong><p>从当前模板进入可拖动编辑器，位置和连线会随新画稿保存。</p></div>
+        <div>
+          <button type="button" data-plan-free-open>进入自由画布</button>
+          <button type="button" data-plan-free-resume hidden>继续自由画布</button>
+        </div>
+      </div>
     </section>
   </div>
   <div class="plan-actions">
@@ -688,6 +697,46 @@ figure1-visuals" data-reference="{&quot;citation&quot;:&quot;Fangyu Lei 等，DA
     </div>
   </section>
   <p class="plan-hint" data-plan-message role="status" aria-live="polite" aria-atomic="true"></p>
+</dialog>
+<dialog id="free-canvas" aria-labelledby="free-canvas-title">
+  <header class="free-heading">
+    <h2 id="free-canvas-title">自由画布方法图</h2>
+    <button type="button" data-free-close>关闭</button>
+  </header>
+  <div class="free-workbench">
+    <section class="free-main" aria-label="自由画布编辑区">
+      <div class="free-toolbar" role="toolbar" aria-label="画布工具">
+        <button type="button" data-free-add>添加模块</button>
+        <button type="button" data-free-connect aria-pressed="false">添加连线</button>
+        <button type="button" data-free-delete disabled>删除选中</button>
+        <button type="button" data-free-auto>回到自动布局</button>
+        <button type="button" data-free-undo disabled>撤销</button>
+        <button type="button" data-free-redo disabled>重做</button>
+      </div>
+      <p class="free-hint" id="free-canvas-hint">拖动模块移动；Tab 可访问模块和连线，Enter 或空格选择，方向键移动模块，F2 改名。开启添加连线后，用键盘依次选择起点和终点；Delete 删除选中项。画布固定为 1200 × 720，移动端可横向滚动到自动聚焦的模块。</p>
+      <div class="free-canvas-shell" data-free-canvas-surface tabindex="0" role="region" aria-label="可拖动的自由画布" aria-describedby="free-canvas-hint">
+        <svg data-free-svg viewBox="0 0 1200 720" width="1200" height="720" role="group" aria-label="自由画布节点与连线">
+          <defs><pattern id="free-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#dce8f1" stroke-width="1"/></pattern><marker id="free-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#47789f"/></marker></defs>
+          <rect width="1200" height="720" fill="url(#free-grid)" pointer-events="all"/>
+          <g data-free-edges fill="none"></g><g data-free-nodes></g>
+        </svg>
+      </div>
+      <p class="free-status" data-free-message role="status" aria-live="polite">拖动模块或选择工具开始编辑。</p>
+    </section>
+    <aside class="free-inspector" aria-label="模块属性和文件操作">
+      <h3>当前选中</h3>
+      <p>模块文字只写入自己的画稿；自由画布文件不包含图库出处、理由或改动笔记。</p>
+      <label for="free-label">模块名称</label>
+      <input id="free-label" data-free-label type="text" maxlength="120" disabled placeholder="先选择一个模块" autocomplete="off">
+      <div class="free-side-actions">
+        <button type="button" data-free-svg-download>下载 SVG</button>
+        <button type="button" data-free-drawio-download>下载 draw.io</button>
+        <button type="button" data-free-save>另存可编辑画稿 JSON</button>
+        <button type="button" data-free-open>导入画稿 JSON</button>
+        <input class="free-visually-hidden" data-free-file type="file" accept=".json,application/json">
+      </div>
+    </aside>
+  </div>
 </dialog>
 <footer>图源　Fan Nie 等，<a href="https://arxiv.org/abs/2601.16344v1">DSGym</a>　·　Fangyu Lei 等，<a href="https://proceedings.iclr.cc/paper_files/paper/2026/hash/aad9770292214981177c694368fae6e2-Abstract-Conference.html">DAComp</a>　·　<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>　·　原图及局部均取自论文</footer>
 </body>
