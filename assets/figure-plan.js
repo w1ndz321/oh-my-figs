@@ -5,6 +5,12 @@
   const maxModules = 8;
   const labelLimit = 120;
   const noteLimit = 2000;
+  const maxReferences = 48;
+  const draftLimit = 1024 * 1024;
+  const draftFormat = 'oh-my-figs/plan';
+  const draftVersion = 1;
+  const draftSizeMessage = '草稿不能超过 1 MiB。';
+  const draftChangedMessage = '等待期间方案已改动，保留当前方案。请重新选择草稿。';
   const svgNS = 'http://www.w3.org/2000/svg';
   const sourcePath = /^assets\/[A-Za-z0-9_-]+\/index\.html#[A-Za-z0-9_-]+$/;
   const presets = {
@@ -56,6 +62,88 @@
       href, part: href.split('#')[1], paper: href.split('/')[1], title: text(title), group: text(group),
       citation: text(source?.citation), structure: text(source?.structure), areas,
     };
+  }
+
+  class DraftError extends Error {}
+
+  function exactFields(value, keys) {
+    return Boolean(value && typeof value === 'object' && !Array.isArray(value) &&
+      Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key)));
+  }
+
+  function validateDraft(draft, sources) {
+    if (!exactFields(draft, ['format', 'version', 'layout', 'modules', 'references']) || draft.format !== draftFormat) {
+      throw new DraftError('不是有效的绘图草稿，或包含未知字段。');
+    }
+    if (draft.version !== draftVersion) throw new DraftError('不支持此草稿版本。');
+    if (typeof draft.layout !== 'string' || !Object.hasOwn(presets, draft.layout)) {
+      throw new DraftError('草稿布局须为顺序流程或并行汇合。');
+    }
+    if (!Array.isArray(draft.modules) || draft.modules.length < 1 || draft.modules.length > maxModules ||
+      !draft.modules.every(value => typeof value === 'string' && value.length <= labelLimit && !/[\n\r\u000b\u000c\u0085\u2028\u2029]/u.test(value))) {
+      throw new DraftError(`草稿须有 1 至 ${maxModules} 个单行模块，每个不超过 ${labelLimit} 个字符单位。`);
+    }
+    if (!Array.isArray(draft.references) || draft.references.length > maxReferences) {
+      throw new DraftError(`草稿最多可含 ${maxReferences} 条参考。`);
+    }
+    const references = new Map();
+    for (const entry of draft.references) {
+      if (!exactFields(entry, ['href', 'reason', 'change']) || typeof entry.href !== 'string') {
+        throw new DraftError('草稿参考字段不完整或不受支持。');
+      }
+      const source = sources.get(entry.href);
+      if (!source) throw new DraftError('有参考在当前图库中找不到，请使用包含这些参考的图库版本。');
+      if (references.has(entry.href)) throw new DraftError('草稿包含重复参考。');
+      if (![entry.reason, entry.change].every(note => typeof note === 'string' && note.length <= noteLimit)) {
+        throw new DraftError(`每条参考的理由和变更须为文本，各不超过 ${noteLimit} 个字符单位。`);
+      }
+      references.set(entry.href, { source, reason: entry.reason, change: entry.change });
+    }
+    const fields = [...draft.modules, ...draft.references.flatMap(entry => [entry.reason, entry.change])];
+    if (fields.some(text => clean(text) !== text)) {
+      throw new DraftError('模块或笔记包含无法用于绘图的控制字符或不完整字符。');
+    }
+    return { layout: draft.layout, modules: [...draft.modules], references };
+  }
+
+  function encodeDraft(plan, sources) {
+    const draft = {
+      format: draftFormat, version: draftVersion, layout: plan.layout, modules: [...plan.modules],
+      references: [...plan.references].map(([href, { reason, change }]) => ({ href, reason, change })),
+    };
+    const text = JSON.stringify(draft, null, 2) + '\n';
+    if (new TextEncoder().encode(text).byteLength > draftLimit) throw new DraftError(draftSizeMessage);
+    validateDraft(draft, sources);
+    return text;
+  }
+
+  function decodeDraft(bytes, sources) {
+    if (bytes.byteLength > draftLimit) throw new DraftError(draftSizeMessage);
+    let text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+    catch { throw new DraftError('草稿须为有效的 UTF-8 文本。'); }
+    let draft;
+    try { draft = JSON.parse(text); }
+    catch { throw new DraftError('草稿不是有效的 JSON。'); }
+    return validateDraft(draft, sources);
+  }
+
+  async function importDraft(file, sources, isUnchanged, confirmReplace, replace) {
+    let candidate, failure;
+    try {
+      if (file.size > draftLimit) throw new DraftError(draftSizeMessage);
+      const bytes = await file.arrayBuffer();
+      if (!isUnchanged()) return draftChangedMessage;
+      candidate = decodeDraft(bytes, sources);
+    } catch (error) {
+      failure = error instanceof DraftError ? error.message : '无法读取草稿文件，请重新选择。';
+    }
+    if (!isUnchanged()) return draftChangedMessage;
+    if (failure) return failure;
+    if (!confirmReplace()) return '已取消打开，原方案未更改。';
+    if (!isUnchanged()) return draftChangedMessage;
+    replace(candidate);
+    return '已打开草稿并替换当前方案。';
   }
 
   function areaText(areas) {
@@ -176,7 +264,10 @@ ${boxes.join('\n')}
     const downloadText = find('[data-plan-text]');
     const message = find('[data-plan-message]');
     const picks = new Map();
+    const sources = new Map();
     let plan = newPlan();
+    let revision = 0;
+    let draftRequest;
 
     function element(tag, text = '') {
       const node = document.createElement(tag);
@@ -199,6 +290,7 @@ ${boxes.join('\n')}
     pickStatus.setAttribute('role', 'status');
     const open = button('绘图方案（0）', () => {
       if (dialog.open) return;
+      draftRequest = undefined;
       message.textContent = '';
       renderReferences();
       renderModules();
@@ -219,6 +311,7 @@ ${boxes.join('\n')}
 
     function removeReference(source) {
       if (!forgetReference(plan, source.href, () => window.confirm('移除这条参考及其笔记？'))) return false;
+      revision += 1;
       refreshPicks();
       return true;
     }
@@ -227,12 +320,18 @@ ${boxes.join('\n')}
       const link = card.querySelector('.result-link');
       const source = readSource(link?.getAttribute('href') ?? '', card.dataset.title, card.dataset.group, card.dataset.reference);
       if (!source) continue;
+      sources.set(source.href, source);
       const pick = button('选作参考', () => {
         if (plan.references.has(source.href)) {
           if (removeReference(source)) pickStatus.textContent = `已移除：${source.title}`;
           return;
         }
+        if (plan.references.size >= maxReferences) {
+          pickStatus.textContent = `最多可选 ${maxReferences} 条参考。`;
+          return;
+        }
         plan.references.set(source.href, { source, reason: '', change: '' });
+        revision += 1;
         refreshPicks();
         pickStatus.textContent = `已选作参考：${source.title}`;
       }, `选作参考：${source.paper} · ${source.title}`);
@@ -264,7 +363,10 @@ ${boxes.join('\n')}
           input.maxLength = noteLimit;
           input.rows = 2;
           input.value = entry[key];
-          input.addEventListener('input', () => { entry[key] = input.value; });
+          input.addEventListener('input', () => {
+            entry[key] = input.value;
+            revision += 1;
+          });
           field.append(input);
           return field;
         };
@@ -321,13 +423,18 @@ ${boxes.join('\n')}
         input.type = 'text';
         input.maxLength = labelLimit;
         input.value = value;
-        input.addEventListener('input', () => { plan.modules[index] = input.value; renderPreview(); });
+        input.addEventListener('input', () => {
+          plan.modules[index] = input.value;
+          revision += 1;
+          renderPreview();
+        });
         label.append(input);
         const actions = element('div');
         actions.className = 'plan-module-actions';
         for (const [name, offset] of [['上移', -1], ['下移', 1]]) {
           const move = button(name, () => {
             const target = changeOrder(plan.modules, index, offset);
+            revision += 1;
             renderModules(target, name);
             message.textContent = `已移到位置 ${target + 1}`;
           }, `${name}模块 ${index + 1}`);
@@ -336,6 +443,7 @@ ${boxes.join('\n')}
         }
         actions.append(button('删除', () => {
           plan.modules.splice(index, 1);
+          revision += 1;
           renderModules(Math.min(index, plan.modules.length - 1));
           message.textContent = `已删除模块 ${index + 1}`;
         }, `删除模块 ${index + 1}`));
@@ -355,13 +463,19 @@ ${boxes.join('\n')}
     add.addEventListener('click', () => {
       if (plan.modules.length >= maxModules) return;
       plan.modules.push('');
+      revision += 1;
       renderModules(plan.modules.length - 1);
       message.textContent = `已添加模块 ${plan.modules.length}`;
     });
-    layout.addEventListener('change', () => { plan.layout = layout.value; renderPreview(); });
+    layout.addEventListener('change', () => {
+      plan.layout = layout.value;
+      revision += 1;
+      renderPreview();
+    });
     find('[data-plan-reset]').addEventListener('click', () => {
       if (!window.confirm('重置参考、笔记和布局？')) return;
       plan = newPlan();
+      revision += 1;
       refreshPicks();
       renderReferences();
       renderModules();
@@ -388,9 +502,68 @@ ${boxes.join('\n')}
     }
     downloadSvg.addEventListener('click', () => download('figure-plan.svg', makeSvg(plan), 'image/svg+xml;charset=utf-8'));
     downloadText.addEventListener('click', () => download('figure-instructions.txt', makeInstructions(plan), 'text/plain;charset=utf-8'));
+
+    const fileInput = find('[data-plan-draft-file]');
+    const openDraft = find('[data-plan-draft-open]');
+    find('[data-plan-draft-save]').addEventListener('click', () => {
+      let content;
+      try { content = encodeDraft(plan, sources); }
+      catch (error) {
+        message.textContent = error instanceof DraftError ? error.message : '无法生成草稿文件。';
+        return;
+      }
+      download('figure-plan.json', content, 'application/json;charset=utf-8');
+    });
+
+    function activeRequest(request) {
+      return request && request === draftRequest && dialog.open;
+    }
+
+    function finishRequest(request, status) {
+      if (!activeRequest(request)) return;
+      draftRequest = undefined;
+      message.textContent = status;
+      const focus = document.activeElement;
+      if (focus === fileInput || focus === document.body || focus === dialog) {
+        (dialog.contains(request.focus) ? request.focus : openDraft).focus({ preventScroll: true });
+      }
+    }
+
+    openDraft.addEventListener('click', () => {
+      const request = { revision, focus: document.activeElement };
+      draftRequest = request;
+      fileInput.value = '';
+      try { fileInput.click(); }
+      catch { finishRequest(request, '无法打开文件选择器，原方案未更改。'); }
+    });
+    fileInput.addEventListener('cancel', () => finishRequest(draftRequest, '已取消选择，原方案未更改。'));
+    fileInput.addEventListener('change', async () => {
+      const request = draftRequest;
+      if (!activeRequest(request)) return;
+      const file = fileInput.files[0];
+      fileInput.value = '';
+      if (!file) {
+        finishRequest(request, '已取消选择，原方案未更改。');
+        return;
+      }
+      message.textContent = '正在读取草稿…';
+      const status = await importDraft(file, sources, () => activeRequest(request) && revision === request.revision,
+        () => window.confirm('所选草稿文件可能含有私人笔记。要用它替换当前布局、参考和笔记吗？'),
+        candidate => {
+          plan = candidate;
+          revision += 1;
+          refreshPicks();
+          renderReferences();
+          renderModules();
+        });
+      finishRequest(request, status);
+    });
   }
 
   if (typeof module === 'object' && module.exports) {
-    module.exports = { newPlan, changeOrder, forgetReference, validLayout, readSource, makeSvg, makeInstructions };
+    module.exports = {
+      newPlan, changeOrder, forgetReference, validLayout, readSource, makeSvg, makeInstructions,
+      encodeDraft, decodeDraft, importDraft,
+    };
   } else if (typeof document !== 'undefined') setup();
 })();

@@ -647,7 +647,7 @@ figure1-visuals" data-reference="{&quot;citation&quot;:&quot;Fangyu Lei 等，DA
     <h2 id="figure-plan-title">绘图方案</h2>
     <button type="button" data-plan-close autofocus>关闭</button>
   </header>
-  <p class="plan-hint">草稿只留在本页，刷新会清空。离开前请先下载。</p>
+  <p class="plan-hint">草稿只留在本页，刷新会清空。要在另一台电脑继续编辑，请先保存草稿。</p>
   <div class="plan-body">
     <section aria-labelledby="plan-references-title">
       <h3 id="plan-references-title">参考对照</h3>
@@ -676,7 +676,16 @@ figure1-visuals" data-reference="{&quot;citation&quot;:&quot;Fangyu Lei 等，DA
     <button type="button" class="plan-reset" data-plan-reset>重置方案</button>
   </div>
   <p class="plan-hint">SVG 含模块文字和出处；绘图指令另含你的理由与变更。</p>
-  <p class="plan-hint" data-plan-message role="status" aria-live="polite"></p>
+  <section class="plan-transfer" aria-labelledby="plan-transfer-title">
+    <h3 id="plan-transfer-title">在另一台电脑继续画</h3>
+    <p id="plan-draft-privacy" class="plan-hint">草稿文件含模块文字和你填写的私人笔记，请只交给信任的人，并只打开信任的文件。</p>
+    <div class="plan-actions">
+      <button type="button" data-plan-draft-save aria-describedby="plan-draft-privacy">保存草稿 JSON</button>
+      <button type="button" data-plan-draft-open aria-describedby="plan-draft-privacy">打开草稿 JSON</button>
+      <input type="file" data-plan-draft-file accept=".json,application/json" hidden>
+    </div>
+  </section>
+  <p class="plan-hint" data-plan-message role="status" aria-live="polite" aria-atomic="true"></p>
 </dialog>
 <footer>图源　Fan Nie 等，<a href="https://arxiv.org/abs/2601.16344v1">DSGym</a>　·　Fangyu Lei 等，<a href="https://proceedings.iclr.cc/paper_files/paper/2026/hash/aad9770292214981177c694368fae6e2-Abstract-Conference.html">DAComp</a>　·　<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>　·　原图及局部均取自论文</footer>
 </body>

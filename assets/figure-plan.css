@@ -24,6 +24,8 @@
 #figure-plan input,#figure-plan textarea{display:block;width:100%;max-width:100%;min-height:44px;padding:6px 8px;border:1px solid #b9bdc3;border-radius:4px;background:#fff;color:#1c1d20;font:inherit;font-size:16px}
 #figure-plan textarea{resize:vertical}
 .plan-module-actions,.plan-actions{display:flex;flex-wrap:wrap;gap:8px}
+.plan-transfer{margin-top:14px;padding-top:12px;border-top:1px solid #dedfe2}
+#figure-plan [data-plan-draft-file]{display:none}
 #figure-plan button:disabled{color:#65676e;background:#f5f6f7;cursor:not-allowed}
 #figure-plan .plan-reset{color:#505963}
 .plan-preview{margin:12px 0 0}

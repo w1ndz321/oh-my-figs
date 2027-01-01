@@ -130,7 +130,25 @@
 2. 在「我的布局」改模块文字，按需添加、删除、上移或下移（最多 8 个）。**顺序流程**按模块顺序串联，**并行汇合**把首尾作为共同输入和输出、中间作为分支（至少 4 个模块）。并行预览默认显示全图。点「放大查看」可左右滚动查看细节，点「查看全图」恢复原比例。布局只是骨架，不会从参考复制形状、图标或文字。
 3. 下载 **SVG** 给矢量编辑器或文本编辑器：矩形、箭头和文字保持独立，模块按 `module-1` 等分组。下载 **绘图指令 `.txt`** 留下模块顺序、引用与相对定位、理由和自己的变更；不含原图裁片。SVG 中的出处是元数据，笔记只进入指令文件。出处缺失显示「未知」。
 
-关闭方案（包括 `Esc`）不清空本页草稿。刷新会清空；没有账户、本地存储、同步或自动保存，离开前请下载。无脚本时仍可打开部件深链，但不能编排或导出。
+### 在另一台电脑继续画
+
+1. 点「保存草稿 JSON」，手动下载 `figure-plan.json`。草稿是未加密的 UTF-8 文本，包含模块、选择理由和我的变更；请只交给信任的人。它只用相对链接标识参考，不打包出处文字、图片、裁片或网页。
+2. 把文件移到另一台电脑，离线打开包含所选参考的图库首页。在「绘图方案」里点「打开草稿 JSON」，选文件并确认替换。图库会按相对链接恢复出处、结构含义和原图框；模块和笔记只按纯文本使用。取消、文件不合规或等待期间改动当前方案时，不会覆盖现有内容。若要保留两份方案，请先保存现有草稿。
+3. 版本 1 支持 1–8 个单行模块（可留空）、0–48 条不重复的图库参考，文件最大 1 MiB。字数沿用输入框的 UTF-16 计数：模块 120，理由、变更各 2000；常见 emoji 如 🧪 占 2 个单位。并行草稿不足 4 个模块也能保存和打开，补齐后才能预览或导出成品。浏览器若拦截下载，请检查下载列表与设置，必要时重试。
+
+关闭方案（包括 `Esc`）不清空本页草稿。刷新会清空；没有账户、浏览器存储、同步或自动保存。无脚本时仍可打开部件深链，但不能编排、导出或打开草稿。
+
+**草稿复验**　在本地运行 `node --test scripts/check_draft.cjs` 和 `python3 -B scripts/verify_draft_browser.py --static`，不需要浏览器、服务器或额外依赖。在允许启动浏览器、且已预装 Playwright 与 Chromium 的离线环境，可运行 `python3 -B scripts/verify_draft_browser.py --executable-path "$CHROMIUM" --scratch-dir "$SCRATCH"`。`$SCRATCH` 是已获授权的临时目录。
+
+### 在 draw.io 里移动节点
+
+先在图库里保存草稿。进入本仓库根目录，用 Python 3.9 或更新版本运行以下命令。将示例路径替换成刚保存的文件路径。生成的布局保留节点与连线的关系，不复制参考图。若输出已存在，请另取文件名。
+
+```sh
+python3 -B scripts/plan_to_drawio.py docs/examples/plan.json plan.drawio
+```
+
+[格式、引用和限制](docs/plan-to-drawio.md) · [可导入图库的示例草稿](docs/examples/plan.json)
 
 **维护与复验**　改动图库后用 `python3 -B scripts/build_index.py` 重建。生成区包含部件出处和原图框，不要手改。用 `python3 -B scripts/check_index.py`、`node --test scripts/check_plan.cjs` 和 `python3 -B scripts/check_plan.py` 复验。允许启动浏览器的隔离环境可用预装 Playwright 和 Chromium 执行 `python3 -B scripts/verify_plan_browser.py --executable-path "$CHROMIUM" --scratch-dir "$SCRATCH"`；不需要服务器。
 
