@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_index
-from search_index import SearchDocument, rank
+from search_index import component_keys, descriptions, group_name
 
 EXPECTED_PAPERS = {"DSGym": 32, "DAComp": 16}
 EXPECTED_GROUPS = {
@@ -57,7 +57,9 @@ def check_gallery_geometry(entries: list[build_index.Entry]) -> None:
         paper = page.parent.name
         width, height = png_size(page.parent / ("figure2.png" if paper == "DSGym" else "figure1.png"))
         source = page.read_text(encoding="utf-8")
-        for article_id, raw in re.findall(r'<article id="([^"]+)" data-areas="([^"]+)"', source):
+        locations = re.findall(r'<article id="([^"]+)" data-areas="([^"]+)"', source)
+        assert [article_id for article_id, _ in locations] == [entry.article_id for entry in entries if entry.page == page]
+        for article_id, raw in locations:
             areas = json.loads(html.unescape(raw))
             assert areas, f"empty location for {paper}#{article_id}"
             for area in areas:
@@ -67,53 +69,36 @@ def check_gallery_geometry(entries: list[build_index.Entry]) -> None:
                 assert x + box_width <= width and y + box_height <= height
 
 
-def check_home_links(entries: list[build_index.Entry]) -> None:
+def check_home_cards(entries: list[build_index.Entry]) -> None:
     fragment = home_fragment()
     cards = re.findall(
-        r'<article class="result" data-search="([^"]+)"[^>]*>\s*'
+        r'<article class="result" ([^>]+)>\s*'
         r'<a class="result-link" href="([^"]+)">\s*'
         r'<span class="result-image"><img src="([^"]+)" alt="([^"]*)"',
         fragment,
     )
     assert len(cards) == len(entries) == 48, f"expected 48 cards, found {len(cards)}"
-    expected_hrefs = {entry.href for entry in entries}
-    actual_hrefs = {html.unescape(href) for _, href, _, _ in cards}
-    assert actual_hrefs == expected_hrefs, "homepage deep links do not match gallery articles"
-    assert len(actual_hrefs) == len(cards), "duplicate homepage deep link"
-    for _, href, image, alt in cards:
-        href = html.unescape(href)
+    actual_hrefs = [html.unescape(href) for _, href, _, _ in cards]
+    assert actual_hrefs == [entry.href for entry in entries], "homepage deep links or browse order differ from sources"
+    assert len(set(actual_hrefs)) == len(cards), "duplicate homepage deep link"
+    funnel = set()
+    for entry, (attrs, href, image, alt) in zip(entries, cards, strict=True):
+        attributes = {key: html.unescape(value) for key, value in re.findall(r'data-([a-z]+)="([^"]*)"', attrs)}
         image = html.unescape(image)
-        assert (ROOT / image).is_file(), f"missing index image: {image}"
-        assert alt.strip(), f"missing alt text for {href}"
         assert href.startswith("assets/") and "#" in href
-    lowered = fragment.lower()
-    for marker in ("javascript:", "data:text/html", "<script", "onerror=", "onload="):
-        assert marker not in lowered, f"unsafe marker in generated fragment: {marker}"
-
-
-def check_search_semantics(entries: list[build_index.Entry]) -> None:
-    def matches(query: str) -> list[build_index.Entry]:
-        parts = query.casefold().split()
-        return [entry for entry in entries if all(part in build_index.search_blob(entry).casefold() for part in parts)]
-
-    funnel = matches("漏斗")
-    assert len(funnel) == 4, f"漏斗 should match 4 interpreted components, found {len(funnel)}"
-    assert {entry.article_id for entry in funnel} == {"formats", "funnel", "task", "bubble"}
-    lock = matches("DSGym lock")
-    assert [(entry.paper, entry.article_id) for entry in lock] == [("DSGym", "lock")]
-    fragment = home_fragment()
+        assert (ROOT / image).is_file(), f"missing index image: {image}"
+        assert html.unescape(alt) == entry.images[0][1] and alt.strip(), f"missing or different alt text for {href}"
+        assert attributes["search"].splitlines() == descriptions(entry.images, entry.texts)
+        assert attributes["keys"].splitlines() == component_keys(entry.article_id, entry.images)
+        assert attributes["title"] == entry.title and attributes["paper"] == entry.paper
+        assert attributes["group"] == group_name(entry.group_title)
+        if "漏斗" in attributes["search"] or "漏斗" in attributes["title"]:
+            funnel.add((entry.paper, entry.article_id))
+    assert funnel == {("DSGym", "formats"), ("DSGym", "funnel"), ("DSGym", "task"), ("DAComp", "bubble")}
     assert " 组" not in fragment, "component cards must distinguish parts from groups"
-    assert fragment.count("class=\"result-detail\"") == 48
-
-
-def check_ranked_search(entries: list[build_index.Entry]) -> None:
-    documents = [
-        SearchDocument(f"{entry.paper}#{entry.article_id}", entry.title, entry.group_title, build_index.search_blob(entry))
-        for entry in entries
-    ]
-    assert rank("两处数据集旁边表示只读的锁", documents)[0][0].key == "DSGym#lock"
-    assert rank("带有百分比和第三季度限定的报告", documents)[0][0].key == "DAComp#report"
-    assert rank("完全不存在的术语", documents) == []
+    assert fragment.count('class="result-detail"') == 48
+    for marker in ("javascript:", "data:text/html", "<script", "onerror=", "onload="):
+        assert marker not in fragment.lower(), f"unsafe marker in generated fragment: {marker}"
 
 
 def check_escaping() -> None:
@@ -142,11 +127,9 @@ def main() -> int:
     assert len({(entry.paper, entry.group_id) for entry in entries}) == 7
     check_generated(entries)
     check_gallery_geometry(entries)
-    check_home_links(entries)
-    check_search_semantics(entries)
-    check_ranked_search(entries)
+    check_home_cards(entries)
     check_escaping()
-    print("checked 48 components, 7 groups, 48 deep links, 48 image paths, 48 locations, and search semantics")
+    print("checked 48 components, 7 groups, 48 deep links, 48 image paths, 48 locations, and generated search fields")
     return 0
 
 

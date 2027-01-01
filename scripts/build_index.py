@@ -13,6 +13,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from search_index import component_keys, descriptions, group_name
+
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = (ROOT / "assets" / "DSGym" / "index.html", ROOT / "assets" / "DAComp" / "index.html")
 HOME = ROOT / "index.html"
@@ -172,15 +174,6 @@ def parse_entries() -> list[Entry]:
     return all_entries
 
 
-def search_blob(entry: Entry) -> str:
-    bits = [entry.paper, entry.group_title, entry.title, entry.article_id]
-    for src, alt in entry.images:
-        bits.extend([src, Path(src).stem, alt])
-    bits.extend(entry.labels)
-    bits.extend(entry.texts)
-    return " ".join(bits)
-
-
 def detail(entry: Entry, label: str) -> str:
     for current_label, text in entry.details:
         if current_label == label:
@@ -197,11 +190,13 @@ def render(entries: list[Entry]) -> str:
         src, alt = entry.images[0]
         drawing = detail(entry, "画法") or (entry.texts[0] if entry.texts else "")
         role = detail(entry, "作用") or (entry.texts[-1] if entry.texts else "")
-        blob = html.escape(search_blob(entry), quote=True)
+        blob = html.escape("\n".join(descriptions(entry.images, entry.texts)), quote=True)
         title = html.escape(entry.title, quote=True)
-        group = html.escape(entry.group_title, quote=True)
+        group = html.escape(group_name(entry.group_title), quote=True)
+        keys = html.escape("\n".join(component_keys(entry.article_id, entry.images)), quote=True)
+        paper = html.escape(entry.paper, quote=True)
         cards.append(
-            f'''      <article class="result" data-search="{blob}" data-title="{title}" data-group="{group}">
+            f'''      <article class="result" data-search="{blob}" data-title="{title}" data-group="{group}" data-paper="{paper}" data-keys="{keys}">
         <a class="result-link" href="{html.escape(entry.href, quote=True)}">
           <span class="result-image"><img src="{html.escape('assets/' + entry.paper + '/' + src, quote=True)}" alt="{html.escape(alt, quote=True)}" loading="lazy"></span>
           <span class="result-copy"><strong>{html.escape(entry.title)}</strong><span class="result-meta">{html.escape(entry.paper)} · {html.escape(entry.group_title)}</span><span class="result-detail"><b>本意</b> {html.escape(role or drawing)} </span></span>
@@ -236,10 +231,11 @@ def update_home(fragment: str, check: bool = False) -> bool:
     replacement = f"{START}\n{fragment}\n{END}"
     if not pattern.search(source):
         raise SystemExit("homepage is missing component index markers")
-    updated = pattern.sub(replacement, source, count=1)
+    updated = pattern.sub(lambda match: replacement, source, count=1)
     if check:
         return updated == source
-    HOME.write_text(updated, encoding="utf-8")
+    if updated != source:
+        HOME.write_text(updated, encoding="utf-8")
     return True
 
 
@@ -250,6 +246,9 @@ def main() -> int:
     entries = parse_entries()
     if len(entries) != 48:
         raise SystemExit(f"expected 48 gallery articles, found {len(entries)}")
+    for entry in entries:
+        if not entry.article_id or not entry.images or not entry.images[0][0]:
+            raise SystemExit(f"missing anchor or card image in {entry.href}")
     fragment = render(entries)
     ok = update_home(fragment, check=args.check)
     if args.check and not ok:

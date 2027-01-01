@@ -124,8 +124,9 @@
 
 ## 使用
 
-- **跨论文检索**　首页先展示两篇论文原图入口，再提供「按部件检索」；输入术语、解读文字或视觉线索，例如 `漏斗`，卡片只保留图示、本意和来源，点开部件页可看完整画法与作用。结果保留论文、分组和部件深链，搜索状态写入 `?q=`，清空、返回和无匹配恢复均可用；输入中的空格不会被脚本回写吞掉，关闭脚本时仍显示全部文字卡片。
-- **重建与回归**　在仓库根目录运行 `python3 scripts/build_index.py`，它只从两篇图库的现有部件解读重建首页索引；用 `python3 scripts/check_index.py` 检查 32+16 部件、7 个分组、深链、图片和 `data-areas`；有本地 Playwright 浏览器时再运行 `python3 scripts/verify_browser.py` 做 `file://` 交互复测。
+- **按图意查找部件**　在首页「按部件检索」中输入 `只读` 或 `DSGym lock`，点开「数据文件夹上的锁」，再选「在原图中定位」。也可以用简短描述查找。检索在浏览器本地完成，依据部件名、图中说明和部分中英文对应词排序。长句和陌生术语可能漏检，试试只留一个关键概念。
+- **回到浏览**　按回车保留带 `?q=` 的链接。清除输入可恢复原顺序，浏览器返回和前进可重看已确认的查询。关闭脚本仍可浏览部件。分享链接前留意其中的搜索词。
+- **重建与回归**　在仓库根目录运行 `python3 scripts/build_index.py` 从现有解读重建首页索引。用 `python3 scripts/build_index.py --check` 和 `python3 scripts/check_index.py` 核对首页、48 个部件、7 个分组、深链、图片与定位框。运行 `node scripts/check_gallery.cjs` 验证实际排序脚本。有 Python Playwright 和 Chrome 时，可用 `python3 scripts/verify_browser.py --channel chrome` 在本地文件模式验证手机宽度、输入法、浏览历史和无脚本回退。
 - **画图**　把 [paper-method-figures](paper-method-figures/) 整个目录交给支持 Skill 的助手，或让它先读目录中的 `SKILL.md`。脚本和示例按需使用。
 - **更新**　可以直接告诉助手「先读根目录 AGENTS.md，只新增这篇论文图 3 中的回箭头，同步总表，列出待核项」。
 

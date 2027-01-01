@@ -1,141 +1,219 @@
 const $=s=>document.querySelector(s);
 
 function initComponentSearch(){
-  const results=$('[data-component-results]');
-  if(!results)return;
-  const form=$('.component-search'), input=$('#component-query');
-  const clear=$('#component-clear'), status=$('.search-status');
+  const results=$('[data-component-results]'), form=$('.component-search');
+  const input=$('#component-query'), clear=$('#component-clear'), status=$('.search-status');
   const empty=$('[data-no-results]'), emptyClear=$('[data-no-results-clear]');
-  if(!input || !clear || !status || !empty)return;
-  const cards=[...results.querySelectorAll('.result')];
-  const total=cards.length;
-  const synonyms=new Map([['统一','标准化'],['汇总','标准化'],['只读权限','只读'],['图形','图表']]);
-  const stopPhrases=new Set(['一个','这一','其中','可以','能够','有关','关于','请找','请问','哪个','什么','如何','表示','说明','展示','图中','里面','需要','用于','以及','然后','看到','想找','的部件','这个部件']);
-  const tokenPattern=/[a-z0-9]+(?:[._/-][a-z0-9]+)*|[\u3400-\u9fff]+/gi;
-  const normalise=value=>String(value||'').normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,' ').trim();
-  const addWordTokens=(raw,output)=>{
-    const compact=raw.replaceAll(',','');
-    output.push(compact);
-    if(compact!==raw)output.push(raw);
-    if(/^\d+(?:[.,]\d+)?%?$/.test(raw))return;
-    for(const part of raw.split(/[._/-]/))if(part && part!==raw)output.push(part);
-  };
-  const addCjkTokens=(raw,output)=>{
-    if(raw.length<=4)output.push(raw);
-    for(let index=0;index<raw.length-1;index++)output.push(raw.slice(index,index+2));
-  };
-  const tokens=value=>{
+  if(!results || !form || !input || !clear || !status || !empty)return;
+
+  const normalise=value=>(value||'').normalize('NFKC').toLowerCase();
+  const wordPattern=/[a-z][a-z0-9]*|[0-9]+(?:[.,][0-9]+)*%?|\p{Script=Han}+/gu;
+  const han=/\p{Script=Han}/u, digit=/[0-9]/, asciiWord=/[a-z0-9]/, decimal=/[.,]/;
+  const commonChinese=/请问|请找|想找|我想|哪[个些]|什么|怎么|如何|有没有|能不能|可以|能够|这个部件|这个|一个|图中|里面|的|了|吗|呢/g;
+  const commonEnglish=new Set('a an and are as at be by can could did do does for from has have how i in is it me of on or please show find look looking see tell where that the their them these this to was were what which who why will with would you your called part parts component components figure figures'.split(' '));
+  const runs=value=>normalise(value).match(wordPattern)||[];
+  const phrase=parts=>parts.join(' ').replace(/(\p{Script=Han}) (?=\p{Script=Han})/gu,'$1');
+  const wordStem=word=>word.length>4 && word.endsWith('ies') ? word.slice(0,-3)+'y'
+    : word.length>3 && /[^siu]s$/.test(word) ? word.slice(0,-1) : word;
+  const glossary=new Map(Object.entries({
+    arrow:'箭头', branch:'分支', dashed:'虚线', solid:'实心', hollow:'空心', outline:'轮廓',
+    icon:'图标', label:'标签', node:'节点', percent:'百分', percentage:'百分', quarter:'季度',
+    dataset:'数据集', data_set:'数据集', folder:'文件夹', file:'文件', format:'格式',
+    lock:'锁', padlock:'锁', read_only:'只读', writable:'可写', mount:'挂载', mounted:'挂载', workspace:'工作区',
+    directory:'目录', tree:'目录树', indentation:'缩进', table:['表格','目标表','来源表','表规格'], source_table:'来源表', dependency:'依赖',
+    rule:'规则', score:'评分', count:'数量', kernel:'内核', variable:'变量', restart:'重启',
+    funnel:'漏斗', standardization:'标准化', report:'报告', insight:'洞察', chart:'图表',
+    heatmap:'热图', bar_chart:'柱图', bubble_chart:'气泡图', line_chart:'折线图',
+  }));
+  function terms(value){
+    const parts=runs(normalise(value).replace(commonChinese,' '));
     const output=[];
-    for(const match of normalise(value).matchAll(tokenPattern)){
-      const raw=match[0];
-      if(raw.charCodeAt(0)<128)addWordTokens(raw,output);
-      else addCjkTokens(raw,output);
+    for(let index=0;index<parts.length;index++){
+      const raw=parts[index];
+      if(han.test(raw)){
+        const letters=Array.from(raw);
+        output.push(...(letters.length===1?letters:letters.slice(1).map((letter,offset)=>letters[offset]+letter)));
+        continue;
+      }
+      const word=wordStem(raw);
+      const pair=word+'_'+wordStem(parts[index+1]||'');
+      if(glossary.has(pair)){output.push(pair);index++;}
+      else if(!commonEnglish.has(raw) && !commonEnglish.has(word))output.push(word);
     }
     return output;
-  };
-  const queryTokens=value=>[...new Set(tokens(value).map(token=>synonyms.get(token)||token).filter(token=>!stopPhrases.has(token)))];
-  const compact=value=>normalise(value).replace(/[^a-z0-9\u3400-\u9fff%]+/g,'');
-  const orderedSpan=(wanted,document)=>{
-    const distinct=new Set(wanted), positions=[];
-    document.forEach((token,index)=>{if(distinct.has(token))positions.push(index)});
-    let best=document.length+1;
-    for(const start of positions){
-      const found=new Set([document[start]]);
-      let end=start;
-      for(let index=start+1;index<Math.min(document.length,start+Math.max(10,wanted.length*4));index++){
-        if(distinct.has(document[index])){
-          found.add(document[index]);
-          end=index;
-          if(found.size===distinct.size){best=Math.min(best,end-start+1);break;}
-        }
+  }
+  function contains(text,query){
+    for(let index=text.indexOf(query);index!==-1;index=text.indexOf(query,index+1)){
+      const after=index+query.length;
+      if(index && asciiWord.test(query[0]) && asciiWord.test(text[index-1]))continue;
+      if(after<text.length && asciiWord.test(query.at(-1)) && asciiWord.test(text[after]))continue;
+      if(index>1 && digit.test(query[0]) && decimal.test(text[index-1]) && digit.test(text[index-2]))continue;
+      if(after+1<text.length && digit.test(query.at(-1)) && decimal.test(text[after]) && digit.test(text[after+1]))continue;
+      return true;
+    }
+    return false;
+  }
+  function oneEdit(left,right,swapOnly){
+    if(Math.abs(left.length-right.length)>(swapOnly?0:1))return false;
+    if(left.length>right.length)return oneEdit(right,left,swapOnly);
+    let index=0;
+    while(index<left.length && left[index]===right[index])index++;
+    if(left.length<right.length)return left.slice(index)===right.slice(index+1);
+    return (!swapOnly && left.slice(index+1)===right.slice(index+1)) ||
+      (left[index]===right[index+1] && left[index+1]===right[index] && left.slice(index+2)===right.slice(index+2));
+  }
+
+  const cards=[...results.querySelectorAll('.result')];
+  const documents=cards.map((card,index)=>{
+    const {title='',keys='',paper='',group='',search=''}=card.dataset;
+    const keyFields=keys.split('\n'), details=search.split('\n');
+    const fieldTerms=[title,...keyFields,...details].map(terms);
+    const texts=details.map(text=>phrase(runs(text)));
+    const heading=phrase(runs(title));
+    const primary=new Set(terms([title,keys].join(' ')));
+    const words=new Set(fieldTerms.flat());
+    const translated=new Set(), translatedPrimary=new Set();
+    for(const [word,equivalents] of glossary){
+      const matches=text=>[equivalents].flat().some(hanText=>text.includes(hanText));
+      if(matches(heading))translatedPrimary.add(word);
+      if(translatedPrimary.has(word) || texts.some(matches))translated.add(word);
+    }
+    return {card,index,paper:normalise(paper),title:heading,keys:keyFields.map(key=>phrase(runs(key))),
+      group:phrase(runs(group)),texts,primary,words,translated,translatedPrimary,fieldTerms};
+  });
+  const papers=new Set(documents.map(document=>document.paper));
+  const frequencies=new Map(), expandedFrequencies=new Map();
+  const recordWord=(counts,word)=>counts.set(word,(counts.get(word)||0)+1);
+  for(const {words,translated} of documents){
+    for(const word of words)recordWord(frequencies,word);
+    for(const word of new Set([...words,...translated]))recordWord(expandedFrequencies,word);
+  }
+  const vocabulary=[...frequencies.keys()].filter(word=>/^[a-z]{4,}$/.test(word));
+  const weight=(counts,word)=>counts.has(word)?1+Math.log((cards.length+1)/(counts.get(word)+1)):2;
+
+  function rank(query){
+    const parts=runs(query);
+    const scope=new Set(parts.filter(part=>papers.has(part)));
+    const remaining=parts.filter(part=>!scope.has(part));
+    const eligible=documents.filter(document=>!scope.size || scope.has(document.paper));
+    if(!remaining.length)return scope.size?eligible:[];
+    const literal=phrase(remaining);
+    const wanted=[...new Set(terms(remaining.join(' ')))];
+    if(!wanted.length)return scope.size?eligible:[];
+    const counts=wanted.length>1?expandedFrequencies:frequencies;
+    const uniqueEvidence=new Map();
+    for(const word of wanted){
+      const candidates=!expandedFrequencies.has(word) && /^[a-z]{4,}$/.test(word)?vocabulary.filter(candidate=>oneEdit(word,candidate,wanted.length===1)):[];
+      const term=candidates.length===1?candidates[0]:word;
+      const confidence=term===word?1:.7;
+      if(confidence>(uniqueEvidence.get(term)?.confidence||0)){
+        uniqueEvidence.set(term,{term,weight:weight(counts.has(term)?counts:expandedFrequencies,term),confidence});
       }
     }
-    return best===document.length+1?null:best;
-  };
-  const documents=cards.map(card=>({card,title:card.dataset.title||'',group:card.dataset.group||'',tokens:tokens(card.dataset.search||'')}));
-  const frequencies=new Map();
-  for(const document of documents)for(const token of new Set(document.tokens))frequencies.set(token,(frequencies.get(token)||0)+1);
-  const idf=token=>Math.log((total+1)/((frequencies.get(token)||0)+1))+1;
-  function score(query,document){
-    const wanted=queryTokens(query);
-    if(!wanted.length)return null;
-    const available=new Set(document.tokens);
-    const matched=wanted.filter(token=>available.has(token));
-    if(!matched.length)return null;
-    const totalWeight=wanted.reduce((sum,token)=>sum+idf(token),0);
-    const matchedWeight=matched.reduce((sum,token)=>sum+idf(token),0);
-    const coverage=matchedWeight/totalWeight;
-    const queryCompact=compact(query);
-    const phrase=Boolean(queryCompact) && compact(document.card.dataset.search||'').includes(queryCompact);
-    const titlePhrase=Boolean(queryCompact) && compact(document.title).includes(queryCompact);
-    const rare=matched.some(token=>(frequencies.get(token)||0)<=Math.max(6,Math.floor(total/8)));
-    const span=orderedSpan(wanted,document.tokens);
-    const close=span!==null && span<=Math.max(5,wanted.length*2);
-    const groupTokens=new Set(queryTokens(document.group));
-    const groupMatch=wanted.some(token=>groupTokens.has(token));
-    if(!phrase && !titlePhrase && !rare)return null;
-    if(coverage<.24 && !titlePhrase && !phrase)return null;
-    let value=matchedWeight;
-    if(titlePhrase)value+=2.6;
-    if(phrase)value+=1.5;
-    if(close)value+=.55;
-    if(groupMatch)value+=.35;
-    value+=coverage;
-    if(span!==null)value+=.2/Math.max(1,span);
-    return value;
-  }
-  function apply(value, updateUrl, syncInput=false){
-    const query=value.trim();
+    const evidence=[...uniqueEvidence.values()];
+    const totalWeight=evidence.reduce((sum,item)=>sum+item.weight,0);
+    const orderedTerms=[...uniqueEvidence.keys()];
     const ranked=[];
-    for(const document of documents){
-      const scoreValue=score(query,document);
-      if(scoreValue!==null)ranked.push({document,value:scoreValue});
+    for(const document of eligible){
+      const exact=literal===document.title || document.keys.includes(literal)?3
+        : contains(document.title,literal)?2
+        : document.texts.some(text=>contains(text,literal)) || contains(document.group,literal)?1:0;
+      let matched=0, covered=0, primary=0;
+      for(const item of evidence){
+        const direct=document.words.has(item.term);
+        if(!direct && ((evidence.length===1 && frequencies.has(item.term)) || !document.translated.has(item.term)))continue;
+        const strength=item.weight*item.confidence*(direct?1:.8);
+        matched++;
+        covered+=strength;
+        if(document.primary.has(item.term) || document.translatedPrimary.has(item.term))primary+=strength;
+      }
+      const coverage=covered/totalWeight;
+      if(!exact && !(matched>=2 && coverage>=.23) && !(primary && coverage>=.5) && !(matched && evidence.length===1))continue;
+      let nearby=0;
+      for(let index=1;index<orderedTerms.length;index++){
+        if(document.fieldTerms.some(field=>field.some((word,position)=>word===orderedTerms[index-1] &&
+            field.slice(position+1,position+5).includes(orderedTerms[index]))))nearby++;
+      }
+      const value=12*exact+4*coverage+primary/totalWeight+.5*nearby/Math.max(1,evidence.length-1);
+      ranked.push({document,value});
     }
-    ranked.sort((left,right)=>right.value-left.value || cards.indexOf(left.document.card)-cards.indexOf(right.document.card));
-    const visible=new Set(ranked.map(item=>item.document.card));
-    const ordered=query ? ranked.map(item=>item.document.card) : cards;
-    for(const card of ordered){card.hidden=query && !visible.has(card);results.append(card)}
-    if(query)for(const card of cards)if(!visible.has(card)){card.hidden=true;results.append(card)}
+    return ranked.sort((left,right)=>right.value-left.value || left.document.index-right.document.index).map(item=>item.document);
+  }
+
+  let editing=false, composing=false;
+  const readQuery=()=>new URL(location.href).searchParams.get('q')||'';
+  function apply(value,syncInput=false){
+    const query=value.trim();
+    const visible=query?rank(query).map(document=>document.card):cards;
+    const visibleSet=new Set(visible);
+    const hidden=cards.filter(card=>!visibleSet.has(card));
+    for(const card of cards)card.hidden=!visibleSet.has(card);
+    let next=results.firstElementChild;
+    for(const card of [...visible,...hidden]){
+      if(card!==next)results.insertBefore(card,next);
+      next=card.nextElementSibling;
+    }
     if(syncInput && input.value!==value)input.value=value;
     clear.disabled=!query;
-    empty.hidden=ranked.length!==0;
+    empty.hidden=!query || visible.length!==0;
     status.textContent=query
-      ? `找到 ${ranked.length} 个部件，按相关性排序（共 ${total} 个）`
-      : `显示全部 ${total} 个部件`;
-    if(updateUrl){
-      const url=new URL(location.href);
-      if(query)url.searchParams.set('q',query);
-      else url.searchParams.delete('q');
-      history.replaceState(history.state,'',url);
-    }
+      ? `找到 ${visible.length} 个部件，按相关性排序（共 ${cards.length} 个）`
+      : `显示全部 ${cards.length} 个部件`;
+    return query;
   }
-  const initial=new URL(location.href).searchParams.get('q')||'';
-  input.addEventListener('input',event=>{
-    if(event.isComposing)return;
-    apply(input.value,true);
+  function update(value,syncInput=false){
+    const query=apply(value,syncInput);
+    const url=new URL(location.href);
+    if(query?(url.searchParams.get('q')===query):!url.searchParams.has('q'))return;
+    if(query)url.searchParams.set('q',query);
+    else url.searchParams.delete('q');
+    try{
+      if(editing && query)history.replaceState(history.state,'',url);
+      else history.pushState(history.state,'',url);
+    }catch(error){
+      if(error.name!=='SecurityError')throw error;
+    }
+    editing=Boolean(query);
+  }
+  function clearQuery(){
+    update('',true);
+    editing=false;
+    input.focus();
+  }
+  function restore(){
+    editing=false;
+    composing=false;
+    apply(readQuery(),true);
+  }
+
+  input.addEventListener('compositionstart',()=>{composing=true;});
+  input.addEventListener('compositionend',()=>{composing=false;update(input.value);});
+  for(const type of ['input','search'])input.addEventListener(type,event=>{
+    if(!composing && !event.isComposing)update(input.value);
   });
-  input.addEventListener('compositionend',()=>apply(input.value,true));
-  form?.addEventListener('submit',event=>{
+  input.addEventListener('keydown',event=>{
+    if(event.key==='Escape' && input.value && !composing && !event.isComposing){
+      event.preventDefault();
+      clearQuery();
+    }
+  });
+  input.addEventListener('blur',()=>{editing=false;});
+  form.addEventListener('submit',event=>{
     event.preventDefault();
-    apply(input.value,true);
+    if(!composing){update(input.value);editing=false;}
   });
-  clear?.addEventListener('click',()=>{
-    apply('',true,true);
-    input.focus();
-  });
-  emptyClear?.addEventListener('click',()=>{
-    apply('',true,true);
-    input.focus();
-  });
-  window.addEventListener('popstate',()=>apply(new URL(location.href).searchParams.get('q')||'',false,true));
+  clear.addEventListener('click',clearQuery);
+  emptyClear?.addEventListener('click',clearQuery);
+  window.addEventListener('popstate',restore);
+  window.addEventListener('pageshow',event=>{if(event.persisted)restore();});
   for(const image of results.querySelectorAll('img')){
     image.addEventListener('error',()=>{
       image.hidden=true;
       image.closest('.result-image')?.classList.add('missing');
     },{once:true});
   }
-  apply(initial,false,true);
-  if(initial)document.getElementById('component-index')?.scrollIntoView({block:'start'});
+  restore();
+  if(readQuery().trim() && !location.hash)document.getElementById('component-index')?.scrollIntoView({block:'start'});
 }
 
 initComponentSearch();
