@@ -1,5 +1,147 @@
 const $=s=>document.querySelector(s);
+
+function initComponentSearch(){
+  const results=$('[data-component-results]');
+  if(!results)return;
+  const form=$('.component-search'), input=$('#component-query');
+  const clear=$('#component-clear'), status=$('.search-status');
+  const empty=$('[data-no-results]'), emptyClear=$('[data-no-results-clear]');
+  if(!input || !clear || !status || !empty)return;
+  const cards=[...results.querySelectorAll('.result')];
+  const total=cards.length;
+  const synonyms=new Map([['统一','标准化'],['汇总','标准化'],['只读权限','只读'],['图形','图表']]);
+  const stopPhrases=new Set(['一个','这一','其中','可以','能够','有关','关于','请找','请问','哪个','什么','如何','表示','说明','展示','图中','里面','需要','用于','以及','然后','看到','想找','的部件','这个部件']);
+  const tokenPattern=/[a-z0-9]+(?:[._/-][a-z0-9]+)*|[\u3400-\u9fff]+/gi;
+  const normalise=value=>String(value||'').normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,' ').trim();
+  const addWordTokens=(raw,output)=>{
+    const compact=raw.replaceAll(',','');
+    output.push(compact);
+    if(compact!==raw)output.push(raw);
+    if(/^\d+(?:[.,]\d+)?%?$/.test(raw))return;
+    for(const part of raw.split(/[._/-]/))if(part && part!==raw)output.push(part);
+  };
+  const addCjkTokens=(raw,output)=>{
+    if(raw.length<=4)output.push(raw);
+    for(let index=0;index<raw.length-1;index++)output.push(raw.slice(index,index+2));
+  };
+  const tokens=value=>{
+    const output=[];
+    for(const match of normalise(value).matchAll(tokenPattern)){
+      const raw=match[0];
+      if(raw.charCodeAt(0)<128)addWordTokens(raw,output);
+      else addCjkTokens(raw,output);
+    }
+    return output;
+  };
+  const queryTokens=value=>[...new Set(tokens(value).map(token=>synonyms.get(token)||token).filter(token=>!stopPhrases.has(token)))];
+  const compact=value=>normalise(value).replace(/[^a-z0-9\u3400-\u9fff%]+/g,'');
+  const orderedSpan=(wanted,document)=>{
+    const distinct=new Set(wanted), positions=[];
+    document.forEach((token,index)=>{if(distinct.has(token))positions.push(index)});
+    let best=document.length+1;
+    for(const start of positions){
+      const found=new Set([document[start]]);
+      let end=start;
+      for(let index=start+1;index<Math.min(document.length,start+Math.max(10,wanted.length*4));index++){
+        if(distinct.has(document[index])){
+          found.add(document[index]);
+          end=index;
+          if(found.size===distinct.size){best=Math.min(best,end-start+1);break;}
+        }
+      }
+    }
+    return best===document.length+1?null:best;
+  };
+  const documents=cards.map(card=>({card,title:card.dataset.title||'',group:card.dataset.group||'',tokens:tokens(card.dataset.search||'')}));
+  const frequencies=new Map();
+  for(const document of documents)for(const token of new Set(document.tokens))frequencies.set(token,(frequencies.get(token)||0)+1);
+  const idf=token=>Math.log((total+1)/((frequencies.get(token)||0)+1))+1;
+  function score(query,document){
+    const wanted=queryTokens(query);
+    if(!wanted.length)return null;
+    const available=new Set(document.tokens);
+    const matched=wanted.filter(token=>available.has(token));
+    if(!matched.length)return null;
+    const totalWeight=wanted.reduce((sum,token)=>sum+idf(token),0);
+    const matchedWeight=matched.reduce((sum,token)=>sum+idf(token),0);
+    const coverage=matchedWeight/totalWeight;
+    const queryCompact=compact(query);
+    const phrase=Boolean(queryCompact) && compact(document.card.dataset.search||'').includes(queryCompact);
+    const titlePhrase=Boolean(queryCompact) && compact(document.title).includes(queryCompact);
+    const rare=matched.some(token=>(frequencies.get(token)||0)<=Math.max(6,Math.floor(total/8)));
+    const span=orderedSpan(wanted,document.tokens);
+    const close=span!==null && span<=Math.max(5,wanted.length*2);
+    const groupTokens=new Set(queryTokens(document.group));
+    const groupMatch=wanted.some(token=>groupTokens.has(token));
+    if(!phrase && !titlePhrase && !rare)return null;
+    if(coverage<.24 && !titlePhrase && !phrase)return null;
+    let value=matchedWeight;
+    if(titlePhrase)value+=2.6;
+    if(phrase)value+=1.5;
+    if(close)value+=.55;
+    if(groupMatch)value+=.35;
+    value+=coverage;
+    if(span!==null)value+=.2/Math.max(1,span);
+    return value;
+  }
+  function apply(value, updateUrl, syncInput=false){
+    const query=value.trim();
+    const ranked=[];
+    for(const document of documents){
+      const scoreValue=score(query,document);
+      if(scoreValue!==null)ranked.push({document,value:scoreValue});
+    }
+    ranked.sort((left,right)=>right.value-left.value || cards.indexOf(left.document.card)-cards.indexOf(right.document.card));
+    const visible=new Set(ranked.map(item=>item.document.card));
+    const ordered=query ? ranked.map(item=>item.document.card) : cards;
+    for(const card of ordered){card.hidden=query && !visible.has(card);results.append(card)}
+    if(query)for(const card of cards)if(!visible.has(card)){card.hidden=true;results.append(card)}
+    if(syncInput && input.value!==value)input.value=value;
+    clear.disabled=!query;
+    empty.hidden=ranked.length!==0;
+    status.textContent=query
+      ? `找到 ${ranked.length} 个部件，按相关性排序（共 ${total} 个）`
+      : `显示全部 ${total} 个部件`;
+    if(updateUrl){
+      const url=new URL(location.href);
+      if(query)url.searchParams.set('q',query);
+      else url.searchParams.delete('q');
+      history.replaceState(history.state,'',url);
+    }
+  }
+  const initial=new URL(location.href).searchParams.get('q')||'';
+  input.addEventListener('input',event=>{
+    if(event.isComposing)return;
+    apply(input.value,true);
+  });
+  input.addEventListener('compositionend',()=>apply(input.value,true));
+  form?.addEventListener('submit',event=>{
+    event.preventDefault();
+    apply(input.value,true);
+  });
+  clear?.addEventListener('click',()=>{
+    apply('',true,true);
+    input.focus();
+  });
+  emptyClear?.addEventListener('click',()=>{
+    apply('',true,true);
+    input.focus();
+  });
+  window.addEventListener('popstate',()=>apply(new URL(location.href).searchParams.get('q')||'',false,true));
+  for(const image of results.querySelectorAll('img')){
+    image.addEventListener('error',()=>{
+      image.hidden=true;
+      image.closest('.result-image')?.classList.add('missing');
+    },{once:true});
+  }
+  apply(initial,false,true);
+  if(initial)document.getElementById('component-index')?.scrollIntoView({block:'start'});
+}
+
+initComponentSearch();
+
 const intro=$('#intro'), content=$('#content'), viewer=$('#viewer');
+if(intro && viewer){
 const viewport=$('#viewport'), stage=$('#stage'), full=$('#stage img');
 const svg=$('#stage svg'), detail=$('#detail'), scale=$('#scale');
 let regions=[], large=false, part=null;
@@ -126,3 +268,4 @@ stage.onclick=e=>{
   layOut(p);
 };
 window.addEventListener('resize',()=>{if(viewer.open)layOut()});
+}

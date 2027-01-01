@@ -12,10 +12,10 @@
 
 点论文名浏览分组，点部件看画法和作用，再选「在原图中定位」。解读待人工复核。
 
-[**DSGym 图 2**](https://w1ndz321.github.io/oh-my-figs/assets/DSGym/)　32 组解读 · 42 张局部图
+[**DSGym 图 2**](https://w1ndz321.github.io/oh-my-figs/assets/DSGym/)　32 个部件解读 · 42 张局部图
 
 <details>
-<summary>图 2(a)　任务标准化 · 8 组</summary>
+<summary>图 2(a)　任务标准化 · 8 个部件</summary>
 
 | 论文与图号 | 素材 | 表达含义 | 全图作用 |
 |---|---|---|---|
@@ -31,7 +31,7 @@
 </details>
 
 <details>
-<summary>图 2(b)　智能体交互 · 6 组</summary>
+<summary>图 2(b)　智能体交互 · 6 个部件</summary>
 
 | 论文与图号 | 素材 | 表达含义 | 全图作用 |
 |---|---|---|---|
@@ -45,7 +45,7 @@
 </details>
 
 <details>
-<summary>图 2(c)　分布式执行 · 18 组</summary>
+<summary>图 2(c)　分布式执行 · 18 个部件</summary>
 
 | 论文与图号 | 素材 | 表达含义 | 全图作用 |
 |---|---|---|---|
@@ -70,10 +70,10 @@
 
 </details>
 
-[**DAComp 图 1**](https://w1ndz321.github.io/oh-my-figs/assets/DAComp/)　16 组解读 · 16 张局部图
+[**DAComp 图 1**](https://w1ndz321.github.io/oh-my-figs/assets/DAComp/)　16 个部件解读 · 16 张局部图
 
 <details>
-<summary>图 1　① 架构设计 · 4 组</summary>
+<summary>图 1　① 架构设计 · 4 个部件</summary>
 
 | 论文与图号 | 素材 | 表达含义 | 全图作用 |
 |---|---|---|---|
@@ -85,7 +85,7 @@
 </details>
 
 <details>
-<summary>图 1　② 代码实现 · 4 组</summary>
+<summary>图 1　② 代码实现 · 4 个部件</summary>
 
 | 论文与图号 | 素材 | 表达含义 | 全图作用 |
 |---|---|---|---|
@@ -97,7 +97,7 @@
 </details>
 
 <details>
-<summary>图 1　③ 仓库演化 · 4 组</summary>
+<summary>图 1　③ 仓库演化 · 4 个部件</summary>
 
 | 论文与图号 | 素材 | 表达含义 | 全图作用 |
 |---|---|---|---|
@@ -109,7 +109,7 @@
 </details>
 
 <details>
-<summary>图 1　④ 开放式分析 · 4 组</summary>
+<summary>图 1　④ 开放式分析 · 4 个部件</summary>
 
 | 论文与图号 | 素材 | 表达含义 | 全图作用 |
 |---|---|---|---|
@@ -124,6 +124,8 @@
 
 ## 使用
 
+- **跨论文检索**　首页先展示两篇论文原图入口，再提供「按部件检索」；输入术语、解读文字或视觉线索，例如 `漏斗`，卡片只保留图示、本意和来源，点开部件页可看完整画法与作用。结果保留论文、分组和部件深链，搜索状态写入 `?q=`，清空、返回和无匹配恢复均可用；输入中的空格不会被脚本回写吞掉，关闭脚本时仍显示全部文字卡片。
+- **重建与回归**　在仓库根目录运行 `python3 scripts/build_index.py`，它只从两篇图库的现有部件解读重建首页索引；用 `python3 scripts/check_index.py` 检查 32+16 部件、7 个分组、深链、图片和 `data-areas`；有本地 Playwright 浏览器时再运行 `python3 scripts/verify_browser.py` 做 `file://` 交互复测。
 - **画图**　把 [paper-method-figures](paper-method-figures/) 整个目录交给支持 Skill 的助手，或让它先读目录中的 `SKILL.md`。脚本和示例按需使用。
 - **更新**　可以直接告诉助手「先读根目录 AGENTS.md，只新增这篇论文图 3 中的回箭头，同步总表，列出待核项」。
 
