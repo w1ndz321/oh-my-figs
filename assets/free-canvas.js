@@ -7,6 +7,7 @@
   const nodeHeight = 80;
   const labelLimit = 120;
   const maxNodes = 32;
+  const reviewPageSize = 8;
   const draftLimit = 1024 * 1024;
   const draftFormat = 'oh-my-figs/free-canvas';
   const draftVersion = 1;
@@ -175,9 +176,12 @@
     return `${prefix}-${index}`;
   }
 
-  function rectanglesOverlap(first, second) {
-    return first.x < second.x + second.width && first.x + first.width > second.x &&
-      first.y < second.y + second.height && first.y + first.height > second.y;
+  function rectangleIntersection(first, second) {
+    const x = Math.max(first.x, second.x);
+    const y = Math.max(first.y, second.y);
+    const width = Math.min(first.x + first.width, second.x + second.width) - x;
+    const height = Math.min(first.y + first.height, second.y + second.height) - y;
+    return width > 0 && height > 0 ? { x, y, width, height } : null;
   }
 
   function findFreePosition(nodes, preferred) {
@@ -190,7 +194,7 @@
       const secondDistance = (second.x - preferred.x) ** 2 + (second.y - preferred.y) ** 2;
       return firstDistance - secondDistance;
     });
-    return candidates.find(point => !nodes.some(node => rectanglesOverlap(
+    return candidates.find(point => !nodes.some(node => rectangleIntersection(
       { x: point.x, y: point.y, width: nodeWidth, height: nodeHeight }, node))) ?? preferred;
   }
 
@@ -282,6 +286,66 @@
 
   function edgePath(route) {
     return route.map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' ');
+  }
+
+  function segmentInterior(start, end, node) {
+    const deltaX = end.x - start.x;
+    const deltaY = end.y - start.y;
+    if ((!deltaX && !deltaY) ||
+        Math.max(start.x, end.x) <= node.x || Math.min(start.x, end.x) >= node.x + node.width ||
+        Math.max(start.y, end.y) <= node.y || Math.min(start.y, end.y) >= node.y + node.height) return null;
+    let enter = 0;
+    let exit = 1;
+    if (deltaX) {
+      const left = (node.x - start.x) / deltaX;
+      const right = (node.x + node.width - start.x) / deltaX;
+      enter = Math.max(enter, Math.min(left, right));
+      exit = Math.min(exit, Math.max(left, right));
+    }
+    if (deltaY) {
+      const top = (node.y - start.y) / deltaY;
+      const bottom = (node.y + node.height - start.y) / deltaY;
+      enter = Math.max(enter, Math.min(top, bottom));
+      exit = Math.min(exit, Math.max(top, bottom));
+    }
+    if (exit <= enter) return null;
+    const middle = (enter + exit) / 2;
+    const point = { x: start.x + middle * deltaX, y: start.y + middle * deltaY };
+    // A very short interval may still cross a corner. Require an interior
+    // witness instead of discarding all intervals below a fixed tolerance.
+    if (exit - enter <= 8 * Number.EPSILON &&
+        !(point.x > node.x && point.x < node.x + node.width &&
+          point.y > node.y && point.y < node.y + node.height)) return null;
+    return point;
+  }
+
+  function reviewCanvas(state) {
+    const byId = (first, second) => first.id.length - second.id.length ||
+      (first.id < second.id ? -1 : first.id > second.id ? 1 : 0);
+    const nodes = [...state.nodes].sort(byId);
+    const issues = [];
+    for (const [index, first] of nodes.entries()) {
+      for (let other = index + 1; other < nodes.length; other += 1) {
+        const second = nodes[other];
+        const box = rectangleIntersection(first, second);
+        if (box) issues.push({ kind: 'overlap', nodeIds: [first.id, second.id], area: box.width * box.height,
+          point: { x: box.x + box.width / 2, y: box.y + box.height / 2 } });
+      }
+    }
+    const pairs = edgeLookup(state);
+    for (const edge of [...state.edges].sort(byId)) {
+      const route = edgeRoute(state, edge, pairs);
+      for (const node of nodes) {
+        if (node.id === edge.source || node.id === edge.target) continue;
+        for (let index = 1; index < route.length; index += 1) {
+          const point = segmentInterior(route[index - 1], route[index], node);
+          if (!point) continue;
+          issues.push({ kind: 'crossing', edgeId: edge.id, nodeIds: [node.id], point });
+          break;
+        }
+      }
+    }
+    return issues;
   }
 
   function wrapLabel(label) {
@@ -398,6 +462,16 @@
     const undoButton = dialog.querySelector('[data-free-undo]');
     const redoButton = dialog.querySelector('[data-free-redo]');
     const importInput = dialog.querySelector('[data-free-file]');
+    const reviewButton = dialog.querySelector('[data-free-review]');
+    const reviewPanel = dialog.querySelector('[data-free-review-panel]');
+    const reviewStatus = dialog.querySelector('[data-free-review-status]');
+    const reviewList = dialog.querySelector('[data-free-review-list]');
+    const reviewPager = dialog.querySelector('[data-free-review-pager]');
+    const reviewPrev = dialog.querySelector('[data-free-review-prev]');
+    const reviewNext = dialog.querySelector('[data-free-review-next]');
+    const reviewJump = dialog.querySelector('[data-free-review-jump]');
+    const reviewPageInput = dialog.querySelector('[data-free-review-page]');
+    const reviewMarker = svg.querySelector('[data-free-review-marker]');
     let state = createCanvasState();
     let history = createHistory(state);
     let savedState = cloneState(state);
@@ -407,7 +481,7 @@
     let connectSource = null;
     let connecting = false;
     let drag = null;
-    let suppressClickId = null;
+    let suppressClickPointerId = null;
     let focusNodeId = state.nodes[0]?.id ?? null;
     let focusEdgeId = null;
     let revision = 0;
@@ -415,6 +489,11 @@
     let importToken = 0;
     let nodeGroups = new Map();
     let edgePaths = new Map();
+    let reviewedState = null;
+    let reviewIssues = [];
+    let reviewOverlaps = 0;
+    let reviewPage = 0;
+    let reviewTarget = null;
 
     const setMessage = text => { message.textContent = text; };
     const find = selector => dialog.querySelector(selector);
@@ -435,13 +514,16 @@
     function applyLabelEdit() {
       if (composingLabel()) { setMessage('请先完成模块名称的输入法组合。'); return false; }
       if (!pendingLabelEdit()) return true;
+      let next;
       try {
-        state = commitHistory(history, renameNode(state, selectedNode, labelInput.value));
+        next = renameNode(drag ? history.present : state, selectedNode, labelInput.value);
       } catch (error) {
         labelInput.setAttribute('aria-invalid', 'true');
         setMessage(error.message);
         return false;
       }
+      cancelDrag();
+      state = commitHistory(history, next);
       revision += 1;
       syncSelectionControls();
       const text = nodeGroups.get(selectedNode)?.querySelector('text');
@@ -497,16 +579,20 @@
       else if (bounds.bottom > viewport.bottom - padding) canvas.scrollTop += bounds.bottom - (viewport.bottom - padding);
     }
 
-    function restoreFocus() {
-      if (document.activeElement === labelInput) return;
+    function restoreFocus(location = null) {
+      const active = document.activeElement;
+      if (!location && (active === labelInput || (!reviewPanel.hidden &&
+          (active === reviewButton || reviewPanel.contains(active))))) return;
       const element = focusEdgeId ? edgePaths.get(focusEdgeId)?.path : nodeGroups.get(focusNodeId);
       if (!element) return;
       try { element.focus({ preventScroll: true }); } catch { element.focus(); }
-      keepInView(element);
+      if (location) location.scrollIntoView({ block: 'center', inline: 'center' });
+      else keepInView(element);
     }
 
     function selectNode(id, shouldFocus = false) {
       if (!findNode(state, id)) return;
+      clearReviewTarget();
       selectedNode = id;
       selectedEdge = null;
       focusNodeId = id;
@@ -518,6 +604,7 @@
 
     function selectEdge(id, shouldFocus = false) {
       if (!state.edges.some(edge => edge.id === id)) return;
+      clearReviewTarget();
       selectedEdge = id;
       selectedNode = null;
       focusEdgeId = id;
@@ -556,7 +643,132 @@
       return true;
     }
 
+    function clearReviewTarget() {
+      if (!reviewTarget) return;
+      for (const id of reviewTarget.issue.nodeIds) nodeGroups.get(id)?.classList.toggle('is-review-related', false);
+      reviewMarker.setAttribute('visibility', 'hidden');
+      if (message.textContent === reviewTarget.status) setMessage('');
+      reviewTarget = null;
+    }
+
+    function reviewIssueText(issue) {
+      const name = id => {
+        const index = state.nodes.findIndex(node => node.id === id);
+        const label = state.nodes[index].label;
+        const preview = label.slice(0, 36).replace(/[\uD800-\uDBFF]$/, '').trim();
+        return `模块 ${index + 1}「${preview || '未命名'}${label.length > 36 ? '…' : ''}」`;
+      };
+      if (issue.kind === 'overlap') {
+        return `模块重叠：${issue.nodeIds.map(name).join(' 与 ')}（面积 ${issue.area} 平方画布单位）`;
+      }
+      const edge = state.edges.find(item => item.id === issue.edgeId);
+      return `连线穿过：${name(edge.source)} → ${name(edge.target)} 穿过 ${name(issue.nodeIds[0])}`;
+    }
+
+    function locateReviewIssue(issue, button) {
+      if (reviewPanel.hidden || reviewedState !== state) return;
+      if (pendingLabelEdit() || composingLabel()) {
+        setMessage('请先应用或取消模块名称编辑，再定位检查结果。');
+        return;
+      }
+      if (issue.kind === 'overlap') selectNode(issue.nodeIds[0]);
+      else selectEdge(issue.edgeId);
+      const status = `已定位。${button.textContent}。按 Escape 返回此项。`;
+      reviewTarget = { issue, button, status };
+      for (const id of issue.nodeIds) nodeGroups.get(id)?.classList.toggle('is-review-related', true);
+      reviewMarker.setAttribute('cx', issue.point.x);
+      reviewMarker.setAttribute('cy', issue.point.y);
+      reviewMarker.setAttribute('visibility', 'visible');
+      setMessage(status);
+      restoreFocus(reviewMarker);
+    }
+
+    function renderReviewPage() {
+      const start = reviewPage * reviewPageSize;
+      const visible = reviewIssues.slice(start, start + reviewPageSize);
+      const overlaps = reviewOverlaps;
+      const crossings = reviewIssues.length - overlaps;
+      const pages = Math.ceil(reviewIssues.length / reviewPageSize);
+      const status = drag?.moved ? '拖动中，松开后更新检查结果。' : !pages ? '未发现模块矩形重叠或连线穿过。' :
+        `发现 ${reviewIssues.length} 项：模块重叠 ${overlaps} 项，连线穿过 ${crossings} 项。` +
+        (pages > 1 ? `第 ${reviewPage + 1}/${pages} 页（第 ${start + 1}–${start + visible.length} 项）。` : '');
+      if (reviewStatus.textContent !== status) reviewStatus.textContent = status;
+      const active = document.activeElement;
+      const restoreListFocus = reviewList.contains(active) || (pages < 2 && reviewPager.contains(active));
+      reviewPager.hidden = pages < 2;
+      reviewPageInput.max = String(Math.max(1, pages));
+      reviewPageInput.value = String(reviewPage + 1);
+      reviewPrev.disabled = reviewPage === 0;
+      reviewNext.disabled = reviewPage + 1 >= pages;
+      reviewList.hidden = !visible.length;
+      reviewList.start = start + 1;
+      const items = visible.map(issue => {
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = reviewIssueText(issue);
+        button.addEventListener('click', () => {
+          if (button.parentElement === item && item.parentElement === reviewList) locateReviewIssue(issue, button);
+        });
+        item.append(button);
+        return item;
+      });
+      reviewList.replaceChildren(...items);
+      reviewList.scrollTop = 0;
+      if (restoreListFocus) (items[0]?.firstElementChild ?? reviewButton).focus();
+      else if (reviewPrev.disabled && active === reviewPrev) reviewNext.focus();
+      else if (reviewNext.disabled && active === reviewNext) reviewPrev.focus();
+    }
+
+    function syncReview() {
+      if (reviewPanel.hidden || reviewedState === state) return;
+      clearReviewTarget();
+      reviewPage = 0;
+      if (drag?.moved) {
+        if (reviewedState === null) return;
+        reviewedState = null;
+        reviewIssues = [];
+      } else {
+        reviewedState = state;
+        reviewIssues = reviewCanvas(state);
+      }
+      reviewOverlaps = reviewIssues.filter(issue => issue.kind === 'overlap').length;
+      renderReviewPage();
+    }
+
+    reviewButton.addEventListener('click', () => {
+      reviewPanel.hidden = !reviewPanel.hidden;
+      reviewButton.setAttribute('aria-expanded', String(!reviewPanel.hidden));
+      if (reviewPanel.hidden) {
+        clearReviewTarget();
+        reviewedState = null;
+        reviewIssues = [];
+        reviewList.replaceChildren();
+        reviewStatus.textContent = '';
+      } else if (drag?.moved) {
+        reviewPage = 0;
+        reviewOverlaps = 0;
+        renderReviewPage();
+      } else syncReview();
+      if (!reviewPanel.hidden) reviewStatus.focus();
+    });
+
+    function showReviewPage(page) {
+      if (reviewPanel.hidden || !Number.isInteger(page) || page < 0 || page * reviewPageSize >= reviewIssues.length) return;
+      clearReviewTarget();
+      reviewPage = page;
+      renderReviewPage();
+    }
+
+    reviewPrev.addEventListener('click', () => showReviewPage(reviewPage - 1));
+    reviewNext.addEventListener('click', () => showReviewPage(reviewPage + 1));
+    reviewJump.addEventListener('submit', event => {
+      event.preventDefault();
+      showReviewPage(Number(reviewPageInput.value) - 1);
+    });
+
     function updateVisual() {
+      syncReview();
       for (const [id, group] of nodeGroups) {
         const node = findNode(state, id);
         if (!node) continue;
@@ -583,22 +795,34 @@
       connectButton.textContent = connecting ? '取消连线' : '添加连线';
     }
 
-    function finishDrag(status = '模块位置已更新。') {
-      if (!drag) return;
-      const id = drag.id;
-      const changed = JSON.stringify(state) !== JSON.stringify(history.present);
-      if (changed) {
-        history.past.push(history.present);
-        history.present = cloneState(state);
-        history.future = [];
-      }
+    function takeDrag() {
+      if (!drag) return null;
+      const gesture = drag;
       drag = null;
-      suppressClickId = id;
-      focusNodeId = id;
+      const { group, pointerId } = gesture;
+      suppressClickPointerId = pointerId;
+      if (group.hasPointerCapture?.(pointerId)) group.releasePointerCapture(pointerId);
+      return gesture;
+    }
+
+    function cancelDrag() {
+      const gesture = takeDrag();
+      if (gesture?.moved) {
+        state = history.present;
+        revision += 1;
+      }
+      return Boolean(gesture);
+    }
+
+    function finishDrag(status = '模块位置已更新。') {
+      const gesture = takeDrag();
+      if (!gesture) return;
+      const before = history.present;
+      if (gesture.moved) state = commitHistory(history, state);
+      focusNodeId = gesture.id;
       focusEdgeId = null;
       render();
-      if (changed) setMessage(status);
-      setTimeout(() => { if (suppressClickId === id) suppressClickId = null; }, 0);
+      if (history.present !== before) setMessage(status);
     }
 
     function handleNodeActivation(id, shouldFocus = true) {
@@ -645,6 +869,7 @@
 
     function moveFocusedNode(id, key) {
       if (connecting || !applyLabelEdit()) return;
+      const cancelled = cancelDrag();
       const node = findNode(state, id);
       if (!node) return;
       const step = 10;
@@ -654,7 +879,7 @@
       if (JSON.stringify(next) !== JSON.stringify(state)) {
         selectNode(id, true);
         commit(next, `模块已移动到 ${next.nodes.find(item => item.id === id).x}，${next.nodes.find(item => item.id === id).y}。`);
-      }
+      } else if (cancelled) updateVisual();
     }
 
     function renderLabel(text, node) {
@@ -667,6 +892,8 @@
     }
 
     function render() {
+      cancelDrag();
+      clearReviewTarget();
       const edgeGroup = svg.querySelector('[data-free-edges]');
       edgeGroup.replaceChildren();
       svg.querySelector('[data-free-nodes]').replaceChildren();
@@ -741,17 +968,17 @@
           }
         });
         group.addEventListener('pointerdown', event => {
-          if (connecting) return;
+          if (connecting || drag) return;
           event.stopPropagation();
           if (!applyLabelEdit()) return;
           group.focus({ preventScroll: true });
           selectNode(node.id);
           const origin = pointFromEvent(event);
-          drag = { id: node.id, origin, x: node.x, y: node.y, moved: false };
+          drag = { id: node.id, group, pointerId: event.pointerId, origin, x: node.x, y: node.y, moved: false };
           group.setPointerCapture?.(event.pointerId);
         });
         group.addEventListener('pointermove', event => {
-          if (!drag || drag.id !== node.id) return;
+          if (drag?.group !== group || drag.pointerId !== event.pointerId) return;
           const point = pointFromEvent(event);
           const next = moveNode(state, node.id, drag.x + point.x - drag.origin.x, drag.y + point.y - drag.origin.y);
           if (JSON.stringify(next) === JSON.stringify(state)) return;
@@ -760,19 +987,8 @@
           revision += 1;
           updateVisual();
         });
-        group.addEventListener('pointerup', event => {
-          if (!drag || drag.id !== node.id) return;
-          if (group.hasPointerCapture?.(event.pointerId)) group.releasePointerCapture(event.pointerId);
-          finishDrag();
-        });
-        group.addEventListener('pointercancel', event => {
-          if (!drag || drag.id !== node.id) return;
-          if (group.hasPointerCapture?.(event.pointerId)) group.releasePointerCapture(event.pointerId);
-          finishDrag('手势已中断，已保留模块当前位置。');
-        });
         group.addEventListener('click', event => {
           event.stopPropagation();
-          if (suppressClickId === node.id) { suppressClickId = null; return; }
           handleNodeActivation(node.id, true);
         });
         nodeGroups.set(node.id, group);
@@ -785,6 +1001,7 @@
 
     function removeSelection() {
       if (!applyLabelEdit()) return;
+      const cancelled = cancelDrag();
       if (selectedEdge) {
         const id = selectedEdge;
         selectedEdge = null;
@@ -793,11 +1010,18 @@
         commit(deleteEdge(state, id), '已删除连线。');
         return;
       }
-      if (!selectedNode) return;
+      if (!selectedNode) {
+        if (cancelled) updateVisual();
+        return;
+      }
       const id = selectedNode;
       const index = state.nodes.findIndex(node => node.id === id);
       const next = deleteNode(state, id);
-      if (next.nodes.length === state.nodes.length) { setMessage('至少保留一个模块。'); return; }
+      if (next.nodes.length === state.nodes.length) {
+        if (cancelled) updateVisual();
+        setMessage('至少保留一个模块。');
+        return;
+      }
       const replacement = next.nodes[Math.min(index, next.nodes.length - 1)]?.id ?? null;
       selectedNode = replacement;
       focusNodeId = replacement;
@@ -808,13 +1032,14 @@
 
     dialog.querySelector('[data-free-add]').addEventListener('click', () => {
       if (!applyLabelEdit()) return;
+      const cancelled = cancelDrag();
       const next = addNode(state, `模块 ${state.nodes.length + 1}`);
       if (next.nodes.length !== state.nodes.length) {
         selectedNode = next.nodes.at(-1).id;
         focusNodeId = selectedNode;
         commit(next, '已添加模块，请使用 Tab 或方向键继续编辑。');
         syncSelectionControls();
-      }
+      } else if (cancelled) updateVisual();
     });
     connectButton.addEventListener('click', () => {
       connecting = !connecting;
@@ -823,32 +1048,29 @@
       setMessage(connecting ? '连线模式：用 Tab 找到节点，按 Enter 依次选择起点和终点。' : '已退出连线模式。');
     });
     deleteButton.addEventListener('click', removeSelection);
-    undoButton.addEventListener('click', () => {
+    function stepHistory(redo) {
+      const canStep = redo ? history.future.length : history.past.length || pendingLabelEdit();
+      if (!drag && !canStep) return;
       if (!applyLabelEdit()) return;
-      const before = JSON.stringify(state);
-      state = undoHistory(history);
-      if (before !== JSON.stringify(state)) revision += 1;
+      const cancelled = cancelDrag();
+      const before = history.present;
+      state = redo ? redoHistory(history) : undoHistory(history);
+      if (state !== before) revision += 1;
       reconcileSelection();
       focusNodeId = selectedNode ?? state.nodes[0]?.id ?? null;
       focusEdgeId = selectedEdge;
       syncSelectionControls();
       render();
-      setMessage('已撤销。');
-    });
-    redoButton.addEventListener('click', () => {
-      if (!applyLabelEdit()) return;
-      const before = JSON.stringify(state);
-      state = redoHistory(history);
-      if (before !== JSON.stringify(state)) revision += 1;
-      reconcileSelection();
-      focusNodeId = selectedNode ?? state.nodes[0]?.id ?? null;
-      focusEdgeId = selectedEdge;
-      syncSelectionControls();
-      render();
-      setMessage('已重做。');
-    });
+      if (state !== before) setMessage(redo ? '已重做。' : '已撤销。');
+      else if (cancelled) setMessage('已取消未完成的拖动。');
+    }
+
+    undoButton.addEventListener('click', () => stepHistory(false));
+    redoButton.addEventListener('click', () => stepHistory(true));
     dialog.querySelector('[data-free-auto]').addEventListener('click', () => {
-      if (applyLabelEdit()) commit(autoLayout(state, state.layout), '已回到自动布局，连线保持不变。');
+      if (!applyLabelEdit()) return;
+      cancelDrag();
+      commit(autoLayout(state, state.layout), '已回到自动布局，连线保持不变。');
     });
     dialog.querySelector('[data-free-svg-download]').addEventListener('click', () => {
       if (applyLabelEdit()) download('free-figure.svg', makeCanvasSvg(state), 'image/svg+xml;charset=utf-8');
@@ -870,13 +1092,13 @@
     });
 
     function replaceCanvas(candidate) {
+      takeDrag();
       importToken += 1;
       state = candidate;
       history = createHistory(state);
       savedState = cloneState(state);
       revision += 1;
       selectedNode = null; selectedEdge = null; connecting = false; connectSource = null;
-      drag = null; suppressClickId = null;
       focusNodeId = state.nodes[0]?.id ?? null; focusEdgeId = null;
       labelInput.dataset.composing = 'false';
       syncSelectionControls();
@@ -939,20 +1161,40 @@
     });
     labelInput.addEventListener('change', applyLabelEdit);
     labelInput.addEventListener('blur', () => { if (!composingLabel()) applyLabelEdit(); });
+    dialog.addEventListener('pointerdown', event => {
+      if (event.pointerId === suppressClickPointerId) suppressClickPointerId = null;
+    }, true);
+    svg.addEventListener('click', event => {
+      if (suppressClickPointerId === null || !event.detail ||
+          (event.pointerId != null && event.pointerId !== suppressClickPointerId)) return;
+      suppressClickPointerId = null;
+      event.stopImmediatePropagation();
+    }, true);
     svg.addEventListener('click', () => {
       if (!applyLabelEdit()) return;
       selectedNode = null; selectedEdge = null; connectSource = null; focusNodeId = null; focusEdgeId = null;
+      clearReviewTarget();
       syncSelectionControls();
       updateVisual();
     });
     dialog.addEventListener('keydown', event => {
       if (isComposing(event) || isTextEditing(event.target)) return;
+      if (event.key === 'Escape' && reviewTarget && svg.contains(event.target)) {
+        event.preventDefault();
+        reviewTarget.button.focus();
+        return;
+      }
       if (event.key === 'Escape' && connecting) { event.preventDefault(); connecting = false; connectSource = null; render(); setMessage('已退出连线模式。'); return; }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); (event.shiftKey ? redoButton : undoButton).click(); return; }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') { event.preventDefault(); redoButton.click(); return; }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); stepHistory(event.shiftKey); return; }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') { event.preventDefault(); stepHistory(true); return; }
       if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); removeSelection(); }
     });
-    dialog.addEventListener('pointercancel', () => finishDrag('手势已中断，已保留模块当前位置。'));
+    dialog.addEventListener('pointerup', event => {
+      if (drag && drag.pointerId === event.pointerId) finishDrag();
+    });
+    dialog.addEventListener('pointercancel', event => {
+      if (drag && drag.pointerId === event.pointerId) finishDrag('手势已中断，已保留模块当前位置。');
+    });
     window.addEventListener('blur', () => finishDrag('窗口失焦，已保留模块当前位置。'));
     function closeCanvas() {
       importToken += 1;
@@ -992,6 +1234,6 @@
   if (typeof module === 'object' && module.exports) {
     module.exports = { createCanvasState, createHistory, commitHistory, undoHistory, redoHistory, moveNode, renameNode,
       addNode, addEdge, deleteEdge, deleteNode, autoLayout, portPoint, edgePoints, edgeRoute, makeCanvasSvg, makeCanvasDrawio, canvasFromTemplate,
-      validateCanvas, encodeCanvas, decodeCanvas, canvasWidth, canvasHeight, nodeWidth, nodeHeight };
+      validateCanvas, encodeCanvas, decodeCanvas, reviewCanvas, canvasWidth, canvasHeight, nodeWidth, nodeHeight };
   } else if (typeof document !== 'undefined') setup();
 })();
