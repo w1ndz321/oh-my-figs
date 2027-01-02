@@ -12,6 +12,15 @@
   const draftFormat = 'oh-my-figs/free-canvas';
   const draftVersion = 1;
   const svgNS = 'http://www.w3.org/2000/svg';
+  const arrangements = new Map([
+    ['left', { axis: 'x', anchor: 0 }],
+    ['center', { axis: 'x', anchor: 0.5 }],
+    ['right', { axis: 'x', anchor: 1 }],
+    ['top', { axis: 'y', anchor: 0 }],
+    ['bottom', { axis: 'y', anchor: 1 }],
+    ['horizontal', { axis: 'x' }],
+    ['vertical', { axis: 'y' }],
+  ]);
   const segmenter = typeof Intl.Segmenter === 'function' ?
     new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
 
@@ -182,6 +191,52 @@
     const width = Math.min(first.x + first.width, second.x + second.width) - x;
     const height = Math.min(first.y + first.height, second.y + second.height) - y;
     return width > 0 && height > 0 ? { x, y, width, height } : null;
+  }
+
+  function arrangeNodes(state, selection, action) {
+    const unchanged = message => ({ state, changed: false, message });
+    const operation = arrangements.get(action);
+    if (!operation) return unchanged('不支持此排列操作。');
+    const { axis, anchor } = operation;
+    const distribute = anchor === undefined;
+    const size = axis === 'x' ? 'width' : 'height';
+    const ids = new Set(selection);
+    const nodes = state.nodes.filter(node => ids.has(node.id));
+    if (nodes.length < (distribute ? 3 : 2)) {
+      return unchanged(distribute ? '等距分布至少需要选中 3 个模块。' : '对齐至少需要选中 2 个模块。');
+    }
+    const start = Math.min(...nodes.map(node => node[axis]));
+    const end = Math.max(...nodes.map(node => node[axis] + node[size]));
+    const positions = new Map();
+    if (distribute) {
+      const gapSpace = end - start - nodes.reduce((total, node) => total + node[size], 0);
+      if (gapSpace < 0) return unchanged('所选模块在这一方向的外框空间不足，无法等距分布。请先拉开两端。');
+      nodes.sort((first, second) => first[axis] - second[axis]);
+      let occupied = 0;
+      nodes.forEach((node, index) => {
+        positions.set(node.id, start + occupied + Math.round(index * gapSpace / (nodes.length - 1)));
+        occupied += node[size];
+      });
+    } else {
+      const reference = start + (end - start) * anchor;
+      for (const node of nodes) positions.set(node.id, Math.round(reference - node[size] * anchor));
+    }
+    const moved = nodes.filter(node => positions.get(node.id) !== node[axis]);
+    if (!moved.length) return unchanged(distribute ? '所选模块已等距分布。' : '所选模块已按此方式对齐。');
+    const next = cloneState(state);
+    for (const node of next.nodes) {
+      if (positions.has(node.id)) node[axis] = positions.get(node.id);
+    }
+    for (const { id } of moved) {
+      const node = findNode(next, id);
+      if (node.x < 0 || node.y < 0 || node.x + node.width > canvasWidth || node.y + node.height > canvasHeight) {
+        return unchanged('排列会超出画布边界，位置未改变。');
+      }
+      if (next.nodes.some(other => other.id !== id && rectangleIntersection(node, other))) {
+        return unchanged('排列后有移动的模块会与其他模块重叠，位置未改变。请先留出空间。');
+      }
+    }
+    return { state: next, changed: true, message: `已${distribute ? '等距分布' : '对齐'} ${nodes.length} 个模块，可撤销。` };
   }
 
   function findFreePosition(nodes, preferred) {
@@ -458,6 +513,13 @@
     const labelInput = dialog.querySelector('[data-free-label]');
     const message = dialog.querySelector('[data-free-message]');
     const connectButton = dialog.querySelector('[data-free-connect]');
+    const multiButton = dialog.querySelector('[data-free-multi]');
+    const arrangePanel = dialog.querySelector('[data-free-arrange-panel]');
+    const selectionCount = dialog.querySelector('[data-free-selection-count]');
+    const arrangeFeedback = dialog.querySelector('[data-free-arrange-feedback]');
+    const clearButton = dialog.querySelector('[data-free-clear-selection]');
+    const arrangementButtons = new Map([...arrangements.keys()].map(action =>
+      [action, dialog.querySelector(`[data-free-arrange-${action}]`)]));
     const deleteButton = dialog.querySelector('[data-free-delete]');
     const undoButton = dialog.querySelector('[data-free-undo]');
     const redoButton = dialog.querySelector('[data-free-redo]');
@@ -478,6 +540,8 @@
     let templateKey = null;
     let selectedNode = null;
     let selectedEdge = null;
+    let multiSelecting = false;
+    const selectedNodes = new Set();
     let connectSource = null;
     let connecting = false;
     let drag = null;
@@ -498,17 +562,46 @@
     const setMessage = text => { message.textContent = text; };
     const find = selector => dialog.querySelector(selector);
     const isComposing = event => event.isComposing || event.keyCode === 229;
-    const isTextEditing = target => target === labelInput || target?.matches?.('input, textarea, [contenteditable="true"]');
+    const isTextEditing = target => target === labelInput || target?.isContentEditable ||
+      target?.matches?.('input, textarea, [contenteditable="true"]');
     const composingLabel = () => labelInput.dataset.composing === 'true';
     const pendingLabelEdit = () => Boolean(selectedNode && labelInput.value !== findNode(state, selectedNode)?.label);
     const isDirty = () => JSON.stringify(state) !== JSON.stringify(savedState) || pendingLabelEdit() || composingLabel();
+    const canDelete = () => !multiSelecting && Boolean(selectedNode || selectedEdge);
 
     function syncSelectionControls() {
       const node = selectedNode && findNode(state, selectedNode);
       labelInput.disabled = !node;
+      labelInput.setAttribute('placeholder', multiSelecting ? '退出多选后可改名' : '先选择一个模块');
       labelInput.value = node ? node.label : '';
       labelInput.removeAttribute('aria-invalid');
-      deleteButton.disabled = !(selectedNode || selectedEdge);
+      deleteButton.disabled = !canDelete();
+    }
+
+    function resetMultiSelection() {
+      multiSelecting = false;
+      selectedNodes.clear();
+    }
+
+    function startMultiSelection() {
+      if (selectedNode && !connecting) selectedNodes.add(selectedNode);
+      selectedNode = null;
+      selectedEdge = null;
+      connecting = false;
+      connectSource = null;
+      multiSelecting = true;
+    }
+
+    function toggleMultiSelection() {
+      if (!applyLabelEdit()) return;
+      cancelDrag();
+      clearReviewTarget();
+      if (multiSelecting) resetMultiSelection();
+      else startMultiSelection();
+      syncSelectionControls();
+      updateVisual();
+      multiButton.focus();
+      setMessage(multiSelecting ? '多选已开启：点按或按 Enter／空格切换模块。' : '已退出多选并清空选择。');
     }
 
     function applyLabelEdit() {
@@ -538,7 +631,7 @@
         if (typeof dialog.showModal === 'function') dialog.showModal();
         else dialog.setAttribute('open', '');
       }
-      focusNodeId = selectedEdge ? null : selectedNode ?? state.nodes[0]?.id ?? null;
+      focusNodeId = selectedEdge ? null : selectedNode ?? selectedNodes.values().next().value ?? state.nodes[0]?.id ?? null;
       focusEdgeId = selectedEdge;
       render();
     }
@@ -593,6 +686,7 @@
     function selectNode(id, shouldFocus = false) {
       if (!findNode(state, id)) return;
       clearReviewTarget();
+      resetMultiSelection();
       selectedNode = id;
       selectedEdge = null;
       focusNodeId = id;
@@ -605,6 +699,7 @@
     function selectEdge(id, shouldFocus = false) {
       if (!state.edges.some(edge => edge.id === id)) return;
       clearReviewTarget();
+      resetMultiSelection();
       selectedEdge = id;
       selectedNode = null;
       focusEdgeId = id;
@@ -615,30 +710,26 @@
     }
 
     function reconcileSelection() {
-      if (selectedNode && !findNode(state, selectedNode)) {
-        selectedNode = null;
-        focusNodeId = state.nodes[0]?.id ?? null;
+      for (const id of selectedNodes) {
+        if (!findNode(state, id)) selectedNodes.delete(id);
       }
-      if (selectedEdge && !state.edges.some(edge => edge.id === selectedEdge)) {
-        selectedEdge = null;
-        focusEdgeId = null;
-      }
+      if (selectedNode && !findNode(state, selectedNode)) selectedNode = null;
+      if (selectedEdge && !state.edges.some(edge => edge.id === selectedEdge)) selectedEdge = null;
       if (connectSource && !findNode(state, connectSource)) connectSource = null;
     }
 
-    function commit(next, status) {
+    function commit(next, status, redraw = render) {
       const before = JSON.stringify(state);
       state = commitHistory(history, next);
       if (before === JSON.stringify(state)) {
         reconcileSelection();
-        render();
+        redraw();
         return false;
       }
       revision += 1;
       selectedEdge = null;
-      focusEdgeId = null;
       reconcileSelection();
-      render();
+      redraw();
       if (status) setMessage(status);
       return true;
     }
@@ -769,12 +860,27 @@
 
     function updateVisual() {
       syncReview();
+      multiButton.setAttribute('aria-pressed', String(multiSelecting));
+      svg.classList.toggle('is-multiselecting', multiSelecting);
+      arrangePanel.hidden = !multiSelecting;
+      if (arrangeFeedback.textContent) arrangeFeedback.textContent = '';
+      const count = selectedNodes.size;
+      const countText = `已选 ${count} 个模块`;
+      if (selectionCount.textContent !== countText) selectionCount.textContent = countText;
+      clearButton.disabled = !count;
+      for (const [action, button] of arrangementButtons) {
+        const minimum = arrangements.get(action).anchor === undefined ? 3 : 2;
+        button.disabled = !multiSelecting || count < minimum;
+      }
+      deleteButton.disabled = !canDelete();
       for (const [id, group] of nodeGroups) {
         const node = findNode(state, id);
         if (!node) continue;
         group.setAttribute('transform', `translate(${node.x} ${node.y})`);
-        group.classList.toggle('is-selected', id === selectedNode || id === connectSource);
-        group.setAttribute('aria-selected', String(id === selectedNode));
+        const selected = id === selectedNode || selectedNodes.has(id);
+        group.classList.toggle('is-selected', selected || id === connectSource);
+        group.setAttribute('aria-pressed', String(selected));
+        group.setAttribute('aria-selected', String(selected));
         group.setAttribute('aria-label', `模块：${node.label}；位置 ${node.x}，${node.y}`);
       }
       const pairs = edgeLookup(state);
@@ -825,21 +931,34 @@
       if (history.present !== before) setMessage(status);
     }
 
-    function handleNodeActivation(id, shouldFocus = true) {
+    function handleNodeActivation(id, extend = false) {
       if (!applyLabelEdit()) return;
+      if (!connecting && (multiSelecting || extend)) {
+        cancelDrag();
+        clearReviewTarget();
+        if (!multiSelecting) startMultiSelection();
+        if (selectedNodes.has(id)) selectedNodes.delete(id);
+        else selectedNodes.add(id);
+        focusNodeId = id;
+        focusEdgeId = null;
+        syncSelectionControls();
+        updateVisual();
+        restoreFocus();
+        return;
+      }
       if (!connecting) {
-        selectNode(id, shouldFocus);
+        selectNode(id, true);
         return;
       }
       if (!connectSource) {
         connectSource = id;
-        selectNode(id, shouldFocus);
+        selectNode(id, true);
         setMessage('已选择起点，请再选择终点。');
         return;
       }
       if (connectSource === id) {
         connectSource = null;
-        selectNode(id, shouldFocus);
+        selectNode(id, true);
         setMessage('起点已取消。');
         return;
       }
@@ -862,12 +981,14 @@
       } else {
         selectedNode = id;
         focusNodeId = id;
+        focusEdgeId = null;
         commit(next, '已添加绑定连线。');
         syncSelectionControls();
       }
     }
 
     function moveFocusedNode(id, key) {
+      if (multiSelecting) { setMessage('请先退出多选，再用方向键移动单个模块。'); return; }
       if (connecting || !applyLabelEdit()) return;
       const cancelled = cancelDrag();
       const node = findNode(state, id);
@@ -891,7 +1012,7 @@
       });
     }
 
-    function render() {
+    function render(retainControl = null) {
       cancelDrag();
       clearReviewTarget();
       const edgeGroup = svg.querySelector('[data-free-edges]');
@@ -913,15 +1034,20 @@
         hit.setAttribute('focusable', 'false');
         const choose = event => {
           event.stopPropagation();
-          if (applyLabelEdit()) selectEdge(edge.id, true);
+          if (multiSelecting) { setMessage('多选仅用于模块；请先退出多选再选择连线。'); return; }
+          if (applyLabelEdit()) {
+            selectEdge(edge.id, true);
+            setMessage('已选择连线，可按 Delete 删除。');
+          }
         };
+        path.addEventListener('focus', () => { focusEdgeId = edge.id; focusNodeId = null; });
         path.addEventListener('click', choose);
         hit.addEventListener('click', choose);
         path.addEventListener('keydown', event => {
           if (isComposing(event)) return;
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
-            if (applyLabelEdit()) { selectEdge(edge.id, true); setMessage('已选择连线，可按 Delete 删除。'); }
+            choose(event);
           }
         });
         edgeGroup.append(hit);
@@ -955,6 +1081,7 @@
           }
           if (event.key === 'F2') {
             event.preventDefault();
+            if (multiSelecting) { setMessage('请先退出多选，再按 F2 改名。'); return; }
             if (selectedNode !== node.id && !applyLabelEdit()) return;
             if (selectedNode !== node.id) selectNode(node.id, false);
             labelInput.focus();
@@ -964,11 +1091,11 @@
           }
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
-            handleNodeActivation(node.id, true);
+            if (!event.repeat) handleNodeActivation(node.id, event.shiftKey);
           }
         });
         group.addEventListener('pointerdown', event => {
-          if (connecting || drag) return;
+          if (connecting || multiSelecting || event.shiftKey || drag || event.button > 0) return;
           event.stopPropagation();
           if (!applyLabelEdit()) return;
           group.focus({ preventScroll: true });
@@ -989,17 +1116,17 @@
         });
         group.addEventListener('click', event => {
           event.stopPropagation();
-          handleNodeActivation(node.id, true);
+          handleNodeActivation(node.id, event.shiftKey);
         });
         nodeGroups.set(node.id, group);
         svg.querySelector('[data-free-nodes]').append(group);
       }
       updateVisual();
-      deleteButton.disabled = !(selectedNode || selectedEdge);
-      restoreFocus();
+      if (!retainControl || retainControl.disabled || retainControl !== document.activeElement) restoreFocus();
     }
 
     function removeSelection() {
+      if (multiSelecting) { setMessage('多选不支持删除；请退出多选，再单独选择要删除的项。'); return; }
       if (!applyLabelEdit()) return;
       const cancelled = cancelDrag();
       if (selectedEdge) {
@@ -1025,6 +1152,7 @@
       const replacement = next.nodes[Math.min(index, next.nodes.length - 1)]?.id ?? null;
       selectedNode = replacement;
       focusNodeId = replacement;
+      focusEdgeId = null;
       if (connectSource === id) connectSource = null;
       commit(next, '已删除模块及其连线。');
       syncSelectionControls();
@@ -1035,13 +1163,31 @@
       const cancelled = cancelDrag();
       const next = addNode(state, `模块 ${state.nodes.length + 1}`);
       if (next.nodes.length !== state.nodes.length) {
-        selectedNode = next.nodes.at(-1).id;
-        focusNodeId = selectedNode;
+        focusNodeId = next.nodes.at(-1).id;
+        focusEdgeId = null;
+        if (!multiSelecting) selectedNode = focusNodeId;
         commit(next, '已添加模块，请使用 Tab 或方向键继续编辑。');
         syncSelectionControls();
       } else if (cancelled) updateVisual();
     });
+    multiButton.addEventListener('click', toggleMultiSelection);
+    clearButton.addEventListener('click', () => {
+      selectedNodes.clear();
+      updateVisual();
+      multiButton.focus();
+      setMessage('已清空选择，多选仍开启。');
+    });
+    for (const [action, button] of arrangementButtons) {
+      button.addEventListener('click', () => {
+        if (!multiSelecting) return;
+        const result = arrangeNodes(state, selectedNodes, action);
+        if (result.changed) commit(result.state, null, updateVisual);
+        arrangeFeedback.textContent = result.message;
+      });
+    }
     connectButton.addEventListener('click', () => {
+      if (!applyLabelEdit()) return;
+      resetMultiSelection();
       connecting = !connecting;
       connectSource = null;
       render();
@@ -1051,16 +1197,26 @@
     function stepHistory(redo) {
       const canStep = redo ? history.future.length : history.past.length || pendingLabelEdit();
       if (!drag && !canStep) return;
+      const active = document.activeElement;
+      const retainControl = active === canvas || active?.matches?.('button') ? active : null;
       if (!applyLabelEdit()) return;
+      if (active?.dataset?.nodeId || active?.dataset?.edgeId) {
+        focusNodeId = active.dataset.nodeId ?? null;
+        focusEdgeId = active.dataset.edgeId ?? null;
+      }
       const cancelled = cancelDrag();
       const before = history.present;
       state = redo ? redoHistory(history) : undoHistory(history);
       if (state !== before) revision += 1;
       reconcileSelection();
-      focusNodeId = selectedNode ?? state.nodes[0]?.id ?? null;
-      focusEdgeId = selectedEdge;
+      if (focusEdgeId && !state.edges.some(edge => edge.id === focusEdgeId)) focusEdgeId = null;
+      if (focusNodeId && !findNode(state, focusNodeId)) focusNodeId = null;
+      if (!focusNodeId && !focusEdgeId) {
+        focusEdgeId = selectedEdge;
+        if (!focusEdgeId) focusNodeId = selectedNode ?? selectedNodes.values().next().value ?? state.nodes[0]?.id ?? null;
+      }
       syncSelectionControls();
-      render();
+      render(retainControl);
       if (state !== before) setMessage(redo ? '已重做。' : '已撤销。');
       else if (cancelled) setMessage('已取消未完成的拖动。');
     }
@@ -1098,6 +1254,7 @@
       history = createHistory(state);
       savedState = cloneState(state);
       revision += 1;
+      resetMultiSelection();
       selectedNode = null; selectedEdge = null; connecting = false; connectSource = null;
       focusNodeId = state.nodes[0]?.id ?? null; focusEdgeId = null;
       labelInput.dataset.composing = 'false';
@@ -1172,19 +1329,21 @@
     }, true);
     svg.addEventListener('click', () => {
       if (!applyLabelEdit()) return;
+      selectedNodes.clear();
       selectedNode = null; selectedEdge = null; connectSource = null; focusNodeId = null; focusEdgeId = null;
       clearReviewTarget();
       syncSelectionControls();
       updateVisual();
     });
     dialog.addEventListener('keydown', event => {
-      if (isComposing(event) || isTextEditing(event.target)) return;
+      if (isComposing(event) || composingLabel() || isTextEditing(event.target)) return;
       if (event.key === 'Escape' && reviewTarget && svg.contains(event.target)) {
         event.preventDefault();
         reviewTarget.button.focus();
         return;
       }
       if (event.key === 'Escape' && connecting) { event.preventDefault(); connecting = false; connectSource = null; render(); setMessage('已退出连线模式。'); return; }
+      if (event.key === 'Escape' && multiSelecting) { event.preventDefault(); toggleMultiSelection(); return; }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); stepHistory(event.shiftKey); return; }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') { event.preventDefault(); stepHistory(true); return; }
       if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); removeSelection(); }
@@ -1199,6 +1358,11 @@
     function closeCanvas() {
       importToken += 1;
       finishDrag();
+      if (multiSelecting) {
+        resetMultiSelection();
+        updateVisual();
+        setMessage('已退出多选并清空选择。');
+      }
       dialog.close();
     }
 
@@ -1234,6 +1398,6 @@
   if (typeof module === 'object' && module.exports) {
     module.exports = { createCanvasState, createHistory, commitHistory, undoHistory, redoHistory, moveNode, renameNode,
       addNode, addEdge, deleteEdge, deleteNode, autoLayout, portPoint, edgePoints, edgeRoute, makeCanvasSvg, makeCanvasDrawio, canvasFromTemplate,
-      validateCanvas, encodeCanvas, decodeCanvas, reviewCanvas, canvasWidth, canvasHeight, nodeWidth, nodeHeight };
+      validateCanvas, encodeCanvas, decodeCanvas, reviewCanvas, arrangeNodes, canvasWidth, canvasHeight, nodeWidth, nodeHeight };
   } else if (typeof document !== 'undefined') setup();
 })();

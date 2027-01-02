@@ -15,14 +15,23 @@
 .free-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .free-toolbar button[aria-pressed=true]{background:#dceefa;border-color:#2f6c98;color:#123c5d;box-shadow:inset 0 -2px #2f6c98}
 .free-toolbar button:disabled,.free-inspector button:disabled{color:#7a8792;background:#f0f3f5;cursor:not-allowed}
+.free-arrange{min-width:0;margin-bottom:12px;padding:10px 12px;border:1px solid #b9c7d2;border-radius:8px;background:#fff;overflow-wrap:anywhere}
+.free-arrange h3{margin:0;font-size:16px}
+.free-arrange p{margin:6px 0;color:#33495b;font-size:13px}
+.free-arrange .free-arrange-count,.free-arrange .free-arrange-feedback{font-weight:700;color:#163e63}
+.free-arrange .free-arrange-feedback:empty{margin:0}
+.free-arrange .free-toolbar{margin:8px 0}
+.free-arrange .free-toolbar button{padding-inline:9px;white-space:normal;max-width:100%}
 .free-hint{margin:0 0 10px;color:#536675;font-size:13px}
 .free-canvas-shell{overflow:auto;border:1px solid #c4d3df;border-radius:10px;background:#fff;box-shadow:0 5px 18px #45627a16}
 .free-canvas-shell svg{display:block;width:1200px;height:720px;max-width:none;touch-action:none;user-select:none}
+.free-canvas-shell svg.is-multiselecting{touch-action:pan-x pan-y}
 .free-canvas-shell [data-free-edges] path{stroke:#47789f;stroke-width:3;cursor:pointer;pointer-events:stroke}
 .free-canvas-shell [data-free-edges] path.free-edge-hit{stroke:transparent;stroke-width:14}
 .free-canvas-shell [data-free-edges] path.is-selected{stroke:#d46a21;stroke-width:6}
 .free-canvas-shell [data-free-nodes] g{cursor:grab}
 .free-canvas-shell [data-free-nodes] g:active{cursor:grabbing}
+.free-canvas-shell svg.is-multiselecting [data-free-nodes] g{cursor:pointer}
 .free-canvas-shell [data-free-nodes] g:focus{outline:none}
 .free-canvas-shell [data-free-nodes] g:focus-visible rect{stroke:#9c4d00;stroke-width:5;stroke-dasharray:7 4}
 .free-canvas-shell [data-free-edges] path:focus{outline:none}

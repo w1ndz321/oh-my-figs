@@ -707,6 +707,7 @@ figure1-visuals" data-reference="{&quot;citation&quot;:&quot;Fangyu Lei 等，DA
     <section class="free-main" aria-label="自由画布编辑区">
       <div class="free-toolbar" role="toolbar" aria-label="画布工具">
         <button type="button" data-free-add>添加模块</button>
+        <button type="button" data-free-multi aria-pressed="false" aria-controls="free-arrange-panel">多选模块</button>
         <button type="button" data-free-connect aria-pressed="false">添加连线</button>
         <button type="button" data-free-delete disabled>删除选中</button>
         <button type="button" data-free-auto>回到自动布局</button>
@@ -714,6 +715,23 @@ figure1-visuals" data-reference="{&quot;citation&quot;:&quot;Fangyu Lei 等，DA
         <button type="button" data-free-redo disabled>重做</button>
         <button type="button" data-free-review aria-expanded="false" aria-controls="free-review-panel">检查图稿</button>
       </div>
+      <section class="free-arrange" id="free-arrange-panel" data-free-arrange-panel aria-labelledby="free-arrange-title" hidden>
+        <h3 id="free-arrange-title">对齐与等距分布</h3>
+        <p class="free-arrange-count" data-free-selection-count role="status" aria-live="polite" aria-atomic="true">已选 0 个模块</p>
+        <p>点按或按 Enter／空格切换模块，Esc 退出并清空。对齐至少选 2 个，等距至少选 3 个。多选时不拖动、改名或删除。</p>
+        <div class="free-toolbar" role="group" aria-label="排列所选模块">
+          <button type="button" data-free-clear-selection disabled>清空选择</button>
+          <button type="button" data-free-arrange-left disabled>左对齐</button>
+          <button type="button" data-free-arrange-center disabled>水平居中</button>
+          <button type="button" data-free-arrange-right disabled>右对齐</button>
+          <button type="button" data-free-arrange-top disabled>上对齐</button>
+          <button type="button" data-free-arrange-bottom disabled>下对齐</button>
+          <button type="button" data-free-arrange-horizontal disabled>水平等距</button>
+          <button type="button" data-free-arrange-vertical disabled>垂直等距</button>
+        </div>
+        <p>对齐参照所选模块的外框。等距固定两端，按原坐标从左到右或从上到下，同位置按画稿顺序。边到边间隙最多相差 1 个画布单位。</p>
+        <p class="free-arrange-feedback" data-free-arrange-feedback role="status" aria-live="polite" aria-atomic="true"></p>
+      </section>
       <section class="free-review" id="free-review-panel" data-free-review-panel aria-labelledby="free-review-title" hidden>
         <h3 id="free-review-title">图稿几何检查</h3>
         <p>只提示几何问题，可以保留有意的覆盖。选择一项可定位；按 Escape 返回该项。</p>
@@ -729,7 +747,7 @@ figure1-visuals" data-reference="{&quot;citation&quot;:&quot;Fangyu Lei 等，DA
         </div>
         <ol data-free-review-list aria-label="图稿检查结果" hidden></ol>
       </section>
-      <p class="free-hint" id="free-canvas-hint">拖动模块移动；Tab 可访问模块和连线，Enter 或空格选择，方向键移动模块，F2 改名。开启添加连线后，用键盘依次选择起点和终点；Delete 删除选中项。画布固定为 1200 × 720，移动端可横向滚动到自动聚焦的模块。</p>
+      <p class="free-hint" id="free-canvas-hint">拖动模块移动；Tab 可访问模块和连线，Enter 或空格选择，方向键移动模块，F2 改名。Shift＋点击或 Shift＋Enter／空格开启多选；触屏可用「多选模块」。开启添加连线后，用键盘依次选择起点和终点；Delete 删除选中项。画布固定为 1200 × 720，移动端可横向滚动到自动聚焦的模块。</p>
       <div class="free-canvas-shell" data-free-canvas-surface tabindex="0" role="region" aria-label="可拖动的自由画布" aria-describedby="free-canvas-hint">
         <svg data-free-svg viewBox="0 0 1200 720" width="1200" height="720" role="group" aria-label="自由画布节点与连线">
           <defs><pattern id="free-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#dce8f1" stroke-width="1"/></pattern><marker id="free-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#47789f"/></marker></defs>
