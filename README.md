@@ -12,10 +12,10 @@
 
 点论文名浏览分组，点部件看画法和作用，再选「在原图中定位」。解读待人工复核。
 
-[**DSGym 图 2**](https://w1ndz321.github.io/oh-my-figs/assets/DSGym/)　32 组解读 · 42 张局部图
+[**DSGym 图 2**](https://w1ndz321.github.io/oh-my-figs/assets/DSGym/)　32 个部件解读 · 42 张局部图
 
 <details>
-<summary>图 2(a)　任务标准化 · 8 组</summary>
+<summary>图 2(a)　任务标准化 · 8 个部件</summary>
 
 | 论文与图号 | 素材 | 表达含义 | 全图作用 |
 |---|---|---|---|
@@ -31,7 +31,7 @@
 </details>
 
 <details>
-<summary>图 2(b)　智能体交互 · 6 组</summary>
+<summary>图 2(b)　智能体交互 · 6 个部件</summary>
 
 | 论文与图号 | 素材 | 表达含义 | 全图作用 |
 |---|---|---|---|
@@ -45,7 +45,7 @@
 </details>
 
 <details>
-<summary>图 2(c)　分布式执行 · 18 组</summary>
+<summary>图 2(c)　分布式执行 · 18 个部件</summary>
 
 | 论文与图号 | 素材 | 表达含义 | 全图作用 |
 |---|---|---|---|
@@ -70,10 +70,10 @@
 
 </details>
 
-[**DAComp 图 1**](https://w1ndz321.github.io/oh-my-figs/assets/DAComp/)　16 组解读 · 16 张局部图
+[**DAComp 图 1**](https://w1ndz321.github.io/oh-my-figs/assets/DAComp/)　16 个部件解读 · 16 张局部图
 
 <details>
-<summary>图 1　① 架构设计 · 4 组</summary>
+<summary>图 1　① 架构设计 · 4 个部件</summary>
 
 | 论文与图号 | 素材 | 表达含义 | 全图作用 |
 |---|---|---|---|
@@ -85,7 +85,7 @@
 </details>
 
 <details>
-<summary>图 1　② 代码实现 · 4 组</summary>
+<summary>图 1　② 代码实现 · 4 个部件</summary>
 
 | 论文与图号 | 素材 | 表达含义 | 全图作用 |
 |---|---|---|---|
@@ -97,7 +97,7 @@
 </details>
 
 <details>
-<summary>图 1　③ 仓库演化 · 4 组</summary>
+<summary>图 1　③ 仓库演化 · 4 个部件</summary>
 
 | 论文与图号 | 素材 | 表达含义 | 全图作用 |
 |---|---|---|---|
@@ -109,7 +109,7 @@
 </details>
 
 <details>
-<summary>图 1　④ 开放式分析 · 4 组</summary>
+<summary>图 1　④ 开放式分析 · 4 个部件</summary>
 
 | 论文与图号 | 素材 | 表达含义 | 全图作用 |
 |---|---|---|---|
@@ -124,6 +124,50 @@
 
 ## 使用
 
+### 从部件到绘图方案
+
+1. 离线打开本地 [`index.html`](index.html)。在「按部件检索」里选「选作参考」，可换查询继续选另一篇；点「绘图方案」查看同一清单。清单分别显示**结构含义**（现有图库解读，待复核）、你写的**选择理由**和**我的变更**。引用与原图框随部件保留；用「部件与原图定位」在新标签页打开图库，再选「在原图中定位」。
+2. 在「我的布局」改模块文字，按需添加、删除、上移或下移（最多 8 个）。**顺序流程**按模块顺序串联，**并行汇合**把首尾作为共同输入和输出、中间作为分支（至少 4 个模块）。并行预览默认显示全图。点「放大查看」可左右滚动查看细节，点「查看全图」恢复原比例。布局只是骨架，不会从参考复制形状、图标或文字。
+3. 要在 draw.io 里继续改图，先填好每个模块的文字，再点「下载可编辑 draw.io」。默认只导出布局、文字和连接各节点的箭头。需要出处时，勾选「包含出处」即可增加一页文字来源。两种画稿都不会导出选择理由、变更笔记、原图或裁片。
+4. 要在其他矢量编辑器中修改，下载 SVG。每组矩形与文字按模块编号整理，箭头独立保留。需要把理由和变更交给合作者时，下载绘图指令 TXT。
+
+### 自由画布（新画稿）
+
+1. 在「我的布局」下点「进入自由画布」，固定模板会复制为一份独立画稿；旧版方案、参考和 `figure-plan.json` 不会被改写。画布固定为 1200 × 720，只有原创矩形、文字和连线，不会拉伸或嵌入位图。
+2. 拖动模块移动位置，选中后在右侧输入框改名；「添加连线」后依次点起点和终点，点线后用「删除选中」删线。键盘可用 `Tab` 访问模块和连线，`Enter`/空格选择起终点，方向键每次移动模块 10 个画布单位，`F2` 编辑名称，`Delete` / `Backspace` 删除选中项；`Ctrl/Cmd-Z` 撤销，`Ctrl/Cmd-Shift-Z` 或 `Ctrl/Cmd-Y` 重做。焦点会在重绘后保留并自动滚动到屏幕外的节点；输入法组合输入不会触发画布快捷键。「回到自动布局」只重排位置，保留手动连线。鼠标、触控笔和手机指针均使用同一套指针操作。
+3. 自由画布的「下载 SVG」和「下载 draw.io」使用当前模块位置、文字及绑定端点；「另存可编辑画稿 JSON」生成独立的 `free-figure.canvas.json`。导入会先校验尺寸、模块、连线和端点，再在确有未保存改动时确认替换；读取期间若当前画布、输入框或另一项导入发生变化，旧请求不会覆盖新内容。该 JSON 不包含出处、选择理由或变更笔记，不能当作旧版 `figure-plan.json` 打开。
+
+选中模块才可改名；反向连线分开显示和导出，删去一条后另一条恢复直线。关闭画布仅在本页保留工作；可用「继续自由画布」，同模板也会直接续编。不同模板或导入画稿会在替换未保存内容前确认；回到自动布局可撤销。关闭页面或刷新前请先保存 JSON。
+
+新名称和旧方案转入均限单行、120 个 UTF-16 单位、XML 1.0 可保留字符；空名称、空格、制表符和 DEL（U+007F）原样保存。若旧方案含不能转换的字符，会指出模块并保留原稿。已保存的旧自由画稿仍可导入和原样保存原有长标签（文件限 1 MiB），改名时才应用新输入限制。
+
+**离线复验**　在本目录运行 `node --test --test-concurrency=1 scripts/check_canvas_pairs.cjs`（无需浏览器）。
+
+### 在另一台电脑继续画
+
+1. 点「保存草稿 JSON」，手动下载 `figure-plan.json`。草稿是未加密的 UTF-8 文本，包含模块、选择理由和我的变更；请只交给信任的人。它只用相对链接标识参考，不打包出处文字、图片、裁片或网页。
+2. 把文件移到另一台电脑，离线打开包含所选参考的图库首页。在「绘图方案」里点「打开草稿 JSON」，选文件并确认替换。图库会按相对链接恢复出处、结构含义和原图框；模块和笔记只按纯文本使用。取消、文件不合规或等待期间改动当前方案时，不会覆盖现有内容。若要保留两份方案，请先保存现有草稿。
+3. 版本 1 支持 1–8 个单行模块（可留空）、0–48 条不重复的图库参考，文件最大 1 MiB。字数沿用输入框的 UTF-16 计数：模块 120，理由、变更各 2000；常见 emoji 如 🧪 占 2 个单位。并行草稿不足 4 个模块也能保存和打开，补齐后才能预览或导出成品。浏览器若拦截下载，请检查下载列表与设置，必要时重试。
+
+关闭方案（包括 `Esc`）不清空本页草稿。刷新会清空；没有账户、浏览器存储、同步或自动保存。无脚本时仍可打开部件深链，但不能编排、导出或打开草稿。
+
+**草稿复验**　在本地运行 `node --test scripts/check_draft.cjs` 和 `python3 -B scripts/verify_draft_browser.py --static`，不需要浏览器、服务器或额外依赖。在允许启动浏览器、且已预装 Playwright 与 Chromium 的离线环境，可运行 `python3 -B scripts/verify_draft_browser.py --executable-path "$CHROMIUM" --scratch-dir "$SCRATCH"`。`$SCRATCH` 是已获授权的临时目录。
+
+### 从草稿生成图稿
+
+也可以在仓库根目录用 Python 3.9 或更新版本把 JSON 草稿转成 draw.io 图稿。将示例路径替换成自己的草稿文件。输出文件已存在时，请另取文件名。
+
+```sh
+python3 -B scripts/plan_to_drawio.py docs/examples/plan.json plan.drawio
+```
+
+[格式、引用和限制](docs/plan-to-drawio.md) · [可导入图库的示例草稿](docs/examples/plan.json)
+
+**维护与复验**　改动图库后用 `python3 -B scripts/build_index.py` 重建。生成区包含部件出处和原图框，不要手改。用 `python3 -B scripts/check_index.py`、`node --test scripts/check_plan.cjs scripts/check_free_canvas.cjs` 和 `python3 -B scripts/check_plan.py` 复验。允许启动浏览器的隔离环境可用预装 Playwright 和 Chromium 执行 `python3 -B scripts/verify_plan_browser.py --executable-path "$CHROMIUM" --scratch-dir "$SCRATCH"`；不需要服务器。
+
+- **按图意查找部件**　在首页「按部件检索」中输入 `只读` 或 `DSGym lock`，点开「数据文件夹上的锁」，再选「在原图中定位」。也可以用简短描述查找。检索在浏览器本地完成，依据部件名、图中说明和部分中英文对应词排序。长句和陌生术语可能漏检，试试只留一个关键概念。
+- **回到浏览**　按回车保留带 `?q=` 的链接。清除输入可恢复原顺序，浏览器返回和前进可重看已确认的查询。关闭脚本仍可浏览部件。分享链接前留意其中的搜索词。
+- **重建与回归**　在仓库根目录运行 `python3 scripts/build_index.py` 从现有解读重建首页索引。用 `python3 scripts/build_index.py --check` 和 `python3 scripts/check_index.py` 核对首页、48 个部件、7 个分组、深链、图片与定位框。运行 `node scripts/check_gallery.cjs` 验证实际排序脚本。有 Python Playwright 和 Chrome 时，可用 `python3 scripts/verify_browser.py --channel chrome` 在本地文件模式验证手机宽度、输入法、浏览历史和无脚本回退。
 - **画图**　把 [paper-method-figures](paper-method-figures/) 整个目录交给支持 Skill 的助手，或让它先读目录中的 `SKILL.md`。脚本和示例按需使用。
 - **更新**　可以直接告诉助手「先读根目录 AGENTS.md，只新增这篇论文图 3 中的回箭头，同步总表，列出待核项」。
 

@@ -1,0 +1,10 @@
+{
+  "format": "oh-my-figs/plan",
+  "version": 1,
+  "layout": "parallel",
+  "modules": ["接收合成样例", "规则校验 & 文本清洗", "独立统计 📊", "汇合并复核结果"],
+  "references": [
+    {"href": "assets/DSGym/index.html#lock", "reason": "参考如何标明只读输入。", "change": "只保留自己的流程节点，不复制图标。"},
+    {"href": "assets/DAComp/index.html#dag", "reason": "对照各模块之间的依赖方向。", "change": "用两个并行分支表达本草稿的布局。"}
+  ]
+}
